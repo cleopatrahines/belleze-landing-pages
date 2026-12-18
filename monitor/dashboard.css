@@ -197,6 +197,31 @@ body {
   gap: 8px;
 }
 
+.sync-log > summary {
+  cursor: pointer;
+  min-height: 44px;
+  margin-block: -10px;
+  list-style: none;
+}
+
+.sync-log > summary::-webkit-details-marker { display: none; }
+
+.sync-log > summary::after {
+  content: '';
+  margin-left: auto;
+  margin-right: 4px;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--text-secondary);
+  border-bottom: 2px solid var(--text-secondary);
+  transform: rotate(45deg) translate(-2px, -2px);
+}
+
+.sync-log[open] > summary::after { transform: rotate(225deg) translate(-2px, -2px); }
+.sync-log[open] > summary { margin-bottom: 6px; }
+.sync-log-table { overflow-x: auto; }
+.sync-log-table table { min-width: 580px; }
+
 .section-title::before {
   content: '';
   width: 3px;
