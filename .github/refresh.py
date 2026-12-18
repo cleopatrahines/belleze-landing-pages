@@ -51,7 +51,7 @@ def canonical(value):
     return f'https://www.reddit.com/r/{sub}/comments/{post}/' + (f'comment/{comment}/' if comment else '')
 
 
-def read_feed(xml, brand, now):
+def read_feed(xml, brand, now, links=None):
     if len(xml) > LIMIT or b'<!DOCTYPE' in xml.upper():
         raise ValueError('Invalid XML')
     root = ET.fromstring(xml.decode('utf-8-sig'))
@@ -69,6 +69,8 @@ def read_feed(xml, brand, now):
         url = canonical(link.get('href', ''))
         if not url:
             continue
+        if links is not None and '/comment/' in url:
+            links.add(url)
         text = ' '.join(entry.findtext('{*}' + key, '') for key in ('title', 'content', 'summary'))
         text = re.sub('<[^>]*>', ' ', html.unescape(text)).lower()
         if brand == 'DELLA':
@@ -123,16 +125,28 @@ def build(now, history, previous, fetch):
     reviewed = {key(item) for item in history}
     current = {key(item): item for item in previous.get('rows', [])
                if item['discovered'] >= cutoff and key(item) not in reviewed}
+    links = set()
     for brand in BRANDS:
         try:
-            matches = list(read_feed(fetch(brand), brand, now))
+            matches = list(read_feed(fetch(brand), brand, now, links))
         except Exception as error:
             # Never propagate a private feed address to public logs.
             sys.exit(f'{brand} feed failed ({type(error).__name__}). Keeping the prior snapshot.')
         for item in matches:
             if key(item) not in reviewed:
                 current.setdefault(key(item), item)
-    return dict(checked=now.isoformat(timespec='seconds'), rows=list(current.values())[-2500:])
+    # Extra permalinks from an existing discussion provide context only.
+    # A reply is not a brand mention merely because it belongs to the same thread.
+    rows = list(current.values())[-2500:]
+    context = {r['url']:r['seen'] for r in previous.get('context', [])
+               if r['seen'] >= cutoff and canonical(r['url']) == r['url']}
+    for link in sorted(links):
+        context.setdefault(link, now.isoformat(timespec='seconds'))
+    parents = {item['url'].split('/comment/')[0].lower().rstrip('/') for item in history + rows}
+    indexed = {item['url'].lower() for item in history + rows}
+    extra = [dict(url=url, seen=seen) for url, seen in context.items()
+             if '/comment/' in url and url.split('/comment/')[0].lower() in parents and url.lower() not in indexed]
+    return dict(checked=now.isoformat(timespec='seconds'), rows=rows, context=extra[-5000:])
 
 
 if __name__ == '__main__':

@@ -351,4 +351,24 @@ footer a {flex-shrink:0}
 @media(max-width:760px){.indexed-rows td[colspan]{min-width:0}.embed-slot {min-width:0}.discussion {max-width:100%}.reply {padding-inline:6px}}
 
 .preview-next {display:block;min-height:140px;color:var(--accent)}
-#current-reply {scroll-margin-top:18px}
+[id^="current-reply-"] {scroll-margin-top:18px}
+
+.scope-box {border-left:3px solid var(--accent);background:var(--accent-dim);padding:14px 16px;border-radius:0 8px 8px 0}
+.scope-line,.brand-switch {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.scope-line {font-size:13px;color:var(--text-secondary)}
+.scope-line>button:last-child {margin-left:auto}
+.scope-box .note {margin:10px 0 0}
+.scope-tag {font-size:12px;font-weight:500;color:#a9c8ff}
+.scope-box summary {font-size:13px;cursor:pointer;margin-top:10px}
+.scope-box details .scope-line {margin-top:8px}
+@media(max-width:600px) {
+  .brand-switch {width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .brand-switch .btn {transition:background-color .15s;font-size:12px;justify-content:center;padding:8px 4px}
+  .scope-box {padding:12px}
+  .scope-tag {display:block}
+}
+
+.reply-files {font-size:13px; color:var(--text-secondary)}
+.reply-files summary {cursor:pointer; color:#a9c8ff; width:fit-content}
+.reply-files p {margin:8px 0; max-width:80ch}
+.reply-files label {cursor:pointer}

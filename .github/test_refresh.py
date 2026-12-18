@@ -10,6 +10,17 @@ def feed(term, link='https://reddit.com/r/help/comments/abc/sample/def/'):
 
 
 class TestSnapshot(unittest.TestCase):
+    def test_unmatched_reply_in_known_thread_is_context_only(self):
+        now = datetime.now(timezone.utc)
+        history = [{'url':'https://www.reddit.com/r/help/comments/abc/','brand':'DELLA'}]
+        incoming = lambda _: feed('not a brand or public text')
+        result = build(now, history, {}, incoming)
+        self.assertEqual(result['rows'], [])
+        self.assertEqual(len(result['context']), 1)
+        self.assertNotIn('public text', str(result))
+        self.assertEqual(build(now, [], {}, incoming)['context'], [])
+        self.assertEqual(build(now+timedelta(days=366),history,result,lambda _:feed('none','https://reddit.com/r/help/comments/xyz/'))['context'], [])
+
     def test_title_for_entire_thread(self):
         root = 'https://www.reddit.com/r/DIY/comments/abc/'
         snapshot = {'rows': [{'url': root}, {'url': root+'comment/xyz/'}]}
