@@ -7,7 +7,11 @@
   "competitors": {
     "Mopio": "mopio.com",
     "Nathan James": "nathanjames.com",
-    "POVISON": "povison.com"
+    "POVISON": "povison.com",
+    "Walker Edison": "walkeredison.com",
+    "Sauder": "sauder.com",
+    "Ameriwood Home": "ameriwoodhome.com",
+    "VASAGLE": "vasagle.com"
   },
   "categories": {
     "P0 · 核心产品": {
@@ -211,10 +215,16 @@
     "where to buy",
     "which would you buy",
     "reviews",
+    "best",
+    "alternatives",
+    "alternative",
+    "affordable",
+    "budget",
     "review",
     "is belleze furniture good",
     "is belleze furniture legit"
   ],
+  "productCodes": ["014-HG-42011","014-HG-42016","014-HG-42025","014-HG-40021","B0G2PTXYWY","B0CP94TFT5","B0BVY8M9Z9","B08PK9TB9C","B08H59231X","B0BDLK6R6F"],
   "fit": {
     "Westmont": [
       "Fluted",

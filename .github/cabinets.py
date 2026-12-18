@@ -23,6 +23,8 @@ ALIASES = {term: [term, *CATALOG['aliases'].get(term, [])] for term in GROUPS}
 def cabinet_tags(text, confirmed=True):
     words = normalize(text)
     hits = {term for term, variants in ALIASES.items() if contains(words, variants)}
+    if ' ikea besta ' in words or ' ikea bestå ' in text.lower():
+        hits.add('Cabinet System')
     # Do not tag incidental appliances, buffets or pet enclosures as cabinets.
     context = contains(words, CATALOG['context']) or any(
         GROUPS[t] == 'P0' and t not in CATALOG['guarded'] and t != 'Sideboard' for t in hits)
@@ -43,6 +45,8 @@ def cabinet_tags(text, confirmed=True):
         hits.discard('Modern')
     furniture = context or any(GROUPS[t] == 'P0' for t in hits)
     tags = []
+    if not confirmed:
+        tags.extend(code for code in CATALOG['productCodes'] if normalize(code) in words)
     if confirmed and ' belleze furniture ' in words:
         tags.append('belleze furniture')
     if confirmed and 'belleze.com' in text.lower():

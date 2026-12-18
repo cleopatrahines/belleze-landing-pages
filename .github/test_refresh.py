@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import unittest
-from refresh import build, canonical, resolve_titles, FEED_PLAN, SOURCES, query_terms, cloud_snapshot
+from refresh import build, canonical, resolve_titles, FEED_PLAN, SOURCES, query_terms, cloud_snapshot, reviewed_leads
 
 
 def feed(term, link='https://reddit.com/r/help/comments/abc/sample/def/'):
@@ -21,7 +21,7 @@ class TestSnapshot(unittest.TestCase):
         cron = dict(GITHUB_EVENT_NAME='schedule', GITHUB_RUN_ID='124')
         first = cloud_snapshot(now, [], {}, source, tick)
         self.assertEqual(first['automation'][0]['timer'],'122')
-        self.assertEqual(first['automation'][0]['read'],15)
+        self.assertEqual(first['automation'][0]['read'],20)
         self.assertIsNone(first['scheduled'])
         self.assertIsNone(cloud_snapshot(now, [], first, source, dict(tick,GITHUB_RUN_ID='125')))
         self.assertIsNone(cloud_snapshot(now+timedelta(minutes=31), [], first, source, cron))
@@ -42,18 +42,51 @@ class TestSnapshot(unittest.TestCase):
             'BELLEZE_MARKET': 'site:reddit.com ("TV stand" OR "fireplace TV stand" OR "entertainment center" OR "buffet cabinet" OR sideboard OR "entryway cabinet" OR "modular cabinets" OR "bookcase with doors" OR Mopio OR "Nathan James" OR Povison)',
             **{k:v['query'] for k,v in FEED_PLAN.items()}
         }
-        self.assertEqual(len(rules),13)
-        self.assertEqual(len(SOURCES),15)
+        self.assertEqual(len(rules),18)
+        self.assertEqual(len(SOURCES),20)
         def xml(q):
             return f'<feed xmlns="http://www.w3.org/2005/Atom"><title>Google Alert - {q}</title></feed>'.encode()
         data = build(datetime.now(timezone.utc), [], {}, lambda s:xml(rules[s]),list(rules))
-        self.assertEqual(data['vocabulary']['standard'],{'covered':35,'total':35})
+        self.assertEqual(data['vocabulary']['standard'],{'covered':40,'total':40})
         self.assertEqual(data['vocabulary']['aliases'],{'covered':64,'total':64})
         self.assertNotIn('furniture',query_terms(rules['BELLEZE_STYLE']))
         broken = build(datetime.now(timezone.utc),[],data,lambda s:xml(rules['BELLEZE'] if s=='BELLEZE_STYLE' else rules[s]),list(rules))
         self.assertFalse(broken['health']['BELLEZE_STYLE']['ok'])
-        self.assertLess(broken['vocabulary']['standard']['covered'],35)
+        self.assertLess(broken['vocabulary']['standard']['covered'],40)
         self.assertTrue(broken['health']['BELLEZE_SIDE']['ok'])
+
+    def test_new_leads_never_inflate_brand_totals(self):
+        now = datetime.now(timezone.utc)
+        for name in ('Walker Edison','Sauder','Ameriwood Home','VASAGLE'):
+            r=build(now,[],{},lambda _:feed(name+' bookcase review'))
+            self.assertFalse(r['rows'])
+            self.assertEqual(r['market'][0]['kind'],'竞品讨论')
+            self.assertIn(name,r['market'][0]['tags'])
+        for term in ('best modular entertainment center','affordable built in cabinets alternative',
+                     'fireplace TV stand recommendations','sideboard for long wall','IKEA Besta alternatives'):
+            r=build(now,[],{},lambda _:feed(term))
+            self.assertFalse(r['rows'])
+            self.assertEqual(r['market'][0]['kind'],'市场需求')
+        for code in ('014-HG-42011','B0CP94TFT5'):
+            r=build(now,[],{},lambda _:feed('Amazon '+code))
+            self.assertFalse(r['rows'])
+            self.assertEqual(r['market'][0]['kind'],'型号待核实')
+        r=build(now,[],{},lambda _:feed('Belleze projects','https://reddit.com/r/BangaloreRealEstates/comments/abc/'))
+        self.assertFalse(r['rows'])
+        self.assertFalse(build(now,[],{},lambda _:feed('Sauder business school'))['market'])
+
+    def test_reviewed_leads_are_dated_unique_and_separate(self):
+        now=datetime(2026,12,18,9,tzinfo=timezone.utc)
+        seed=reviewed_leads()
+        first=build(now,[],{},lambda _:feed('nothing'),backfill=seed)
+        self.assertFalse(first['rows'])
+        self.assertEqual(len(first['market']),len(seed))
+        self.assertEqual(len({r['url'] for r in seed}),len(seed))
+        self.assertEqual(sum(r['kind']=='竞品讨论' for r in first['market']),6)
+        next_run=build(now,[],first,lambda _:feed('BELLEZE furniture',seed[0]['url']),backfill=seed)
+        self.assertEqual(len(next_run['rows']),1)
+        self.assertEqual(len(next_run['market']),len(seed)-1)
+        self.assertFalse(build(now+timedelta(days=366),[],first,lambda _:feed('nothing'),backfill=seed)['market'])
 
     def test_noise_from_navigation_and_built_in_accessories(self):
         now = datetime.now(timezone.utc)

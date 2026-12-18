@@ -18,7 +18,7 @@ else:
 BRANDS = ('DELLA', 'BELLEZE')
 FEED_PLAN = json.loads(Path(__file__).with_name('belleze_feeds.json').read_text(encoding='utf-8'))
 SOURCES = (*BRANDS, 'DELLA_MARKET', 'BELLEZE_MARKET', *FEED_PLAN)
-STANDARD = ['BELLEZE','belleze.com',*CATALOG['series'],*CATALOG['competitors'],*GROUPS]
+STANDARD = ['BELLEZE','belleze furniture','belleze.com',*CATALOG['series'],*CATALOG['competitors'],*GROUPS]
 VARIANTS = [term for group in CATALOG['aliases'].values() for term in group]
 
 
@@ -117,7 +117,7 @@ def unrelated_market(brand, url, text):
     if brand == 'DELLA':
         return not re.search(r'mini[ -]?split|ductless',text,re.I) and bool(re.search(
             r'\b(pool heat pump|heat pump (?:dryer|water heater)|heat pump tumble dryer|heat pump pool)\b',text,re.I))
-    return bool(re.search(r'/r/(pauper|magictcg|mtg\w*|modernmagic|yugioh|spikes|edh)/', url, re.I)
+    return bool(re.search(r'/r/(pauper|magictcg|mtg\w*|modernmagic|yugioh|spikes|edh|sims\d*|thesimscc|victoria3|ubcsauder)/', url, re.I)
                 or re.search(r'\b(deck tech|mana curve|sideboarding|mtg|main deck|maindeck|magic the gathering)\b', text, re.I)
                 or re.search(r'\b(table ?top tv (stand|mount)|universal tv (stand|base)|tv stand legs)\b', text, re.I))
 
@@ -166,6 +166,9 @@ def read_feed(xml, brand, now, links=None, stats=None, opportunities=None, local
             # Google snippets can include the community's navigation and description.
             text = re.sub(r'iconic mid century modern furniture pieces\.?\s*clear search\.?\s*search reddit', ' ', text)
             text = re.sub(r'\bbuilt in (?=(?:ambient |led )?(?:lights?|lighting|charger|speaker|planter)\b)', '', text)
+        if brand == 'BELLEZE' and re.search(r'/r/(?:belize|bangalorerealestates)/', url, re.I) and not re.search(r'\bbelleze\.com\b|\bbelleze furniture\b',text):
+            stats['unrelated'] += 1
+            continue
         hit = (re.search(r'\bbelleze\b', text) if brand == 'BELLEZE' else
                re.search(r'\bdella(?:home)?\b', text) and (re.search(DELLA_CONTEXT, text) or re.search(
                    r'/r/(hvac(advice|people)?|diyheatpumps|heatpumps|minisplits)/', url, re.I)))
@@ -176,12 +179,16 @@ def read_feed(xml, brand, now, links=None, stats=None, opportunities=None, local
         if brand == 'BELLEZE' and choice_signal(text) and '选购' not in labels:
             labels.append('选购')
         if not hit:
-            relevant = cabinet_opportunity(tags) if brand == 'BELLEZE' else re.search(PRODUCT[brand], text)
+            rival = (any(t in CATALOG['competitors'] for t in tags) if brand == 'BELLEZE'
+                     else re.search(DELLA_COMPETITORS, text))
+            model = brand == 'BELLEZE' and any(t in CATALOG['productCodes'] for t in tags)
+            relevant = (cabinet_opportunity(tags) or model or
+                        (rival and re.search(r'\b(furniture|shelving|shelves|cabinet|cabinets|dresser|media storage)\b', text))
+                        if brand == 'BELLEZE' else re.search(PRODUCT[brand], text))
             if brand == 'BELLEZE' and 'Built-ins' in tags and re.search(r'\b(house|atriums?|floor plans?)\b',text):
                 relevant = bool(re.search(r'cabinet|shelv|bookcase|closet|storage|carpentr|media wall|tv stand|sideboard',text))
             if opportunities is not None and relevant and not unrelated_market(brand,url,text):
-                rival = re.search(DELLA_COMPETITORS if brand == 'DELLA' else r'\b(mopio|nathan ?james|povison)\b', text)
-                category = '竞品讨论' if rival else '市场需求'
+                category = '竞品讨论' if rival else '型号待核实' if model else '市场需求'
                 lead = dict(brand=brand, kind=category,url=url, date=now.isoformat(timespec='seconds'), tags=list(dict.fromkeys(tags+labels)))
                 if local:
                     lead['title'] = html.unescape(re.sub('<[^>]*>', '', entry.findtext('{*}title', '')))[:350]
@@ -249,7 +256,7 @@ def fetch_batches(sources, fetch):
         return list(pool.map(receive, sources))
 
 
-def build(now, history, previous, fetch, sources=BRANDS, trigger='manual'):
+def build(now, history, previous, fetch, sources=BRANDS, trigger='manual', *, backfill=()):
     cutoff = (now - timedelta(days=365)).isoformat()
     reviewed = {key(item) for item in history}
     current = {key(item): dict(item) for item in previous.get('rows', [])
@@ -262,6 +269,13 @@ def build(now, history, previous, fetch, sources=BRANDS, trigger='manual'):
               and not unrelated_market(row['brand'],row['url'],row.get('title',''))}
     prior = previous.get('health', {})
     confirmed = {(item['brand'],item['url']) for item in history + list(current.values())}
+    # Reviewed leads have a publication day only. Never pass them to the brand index.
+    for entry in backfill:
+        link = entry['url']
+        if (entry['kind'] not in ('竞品讨论', '市场需求') or not link or canonical(link) != link or
+                not cutoff[:10] < entry['date'] <= stamp[:10]):
+            continue
+        market.setdefault(('BELLEZE',link), dict(entry,brand='BELLEZE',source='reviewed'))
     terms = set()
     for source, xml in zip(sources, fetch_batches(sources,fetch)):
         brand = source.split('_')[0]
@@ -320,7 +334,8 @@ def build(now, history, previous, fetch, sources=BRANDS, trigger='manual'):
     indexed = {item['url'].lower() for item in history + rows}
     extra = [dict(url=url, seen=seen) for url, seen in context.items()
              if '/comment/' in url and url.split('/comment/')[0].lower() in parents and url.lower() not in indexed]
-    opportunity_rows = [row for ident,row in market.items() if ident not in confirmed]
+    opportunity_rows = sorted((row for ident,row in market.items() if ident not in confirmed),
+                              key=lambda row: row['date'])
     # Upgrade stored labels as well, retaining original links and discovery dates.
     for row in rows + opportunity_rows:
         if row['brand'] != 'BELLEZE':
@@ -330,6 +345,8 @@ def build(now, history, previous, fetch, sources=BRANDS, trigger='manual'):
         tags = cabinet_tags(source, 'kind' not in row)
         # The Google excerpt may be the only place the furniture context occurred.
         tags.extend(t for t in old if t in GROUPS and t not in tags)
+        if 'kind' in row and any(t in CATALOG['competitors'] for t in tags):
+            row['kind'] = '竞品讨论'
         signal = 'tags' if 'kind' in row else 'signals'
         labels = [t for t in old if t in SIGNALS]
         if choice_signal(source):
@@ -387,11 +404,16 @@ def automatic_event(now, previous, env):
     return event
 
 
+def reviewed_leads():
+    return json.loads(Path(__file__).with_name('belleze_market.json').read_text(encoding='utf-8'))
+
+
 def cloud_snapshot(now, history, previous, fetch, env):
     event = automatic_event(now, previous, env)
     if event is False:
         return None
-    result = build(now, history, previous, fetch, SOURCES, env.get('GITHUB_EVENT_NAME','manual'))
+    result = build(now, history, previous, fetch, SOURCES, env.get('GITHUB_EVENT_NAME','manual'),
+                   backfill=reviewed_leads())
     log = previous.get('automation', [])
     if event:
         event.update(read=sum(stat['ok'] for stat in result['health'].values()), total=len(result['health']))
