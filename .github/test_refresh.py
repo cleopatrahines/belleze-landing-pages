@@ -10,6 +10,16 @@ def feed(term, link='https://reddit.com/r/help/comments/abc/sample/def/'):
 
 
 class TestSnapshot(unittest.TestCase):
+    def test_series_and_product_or_question_must_cooccur(self):
+        now = datetime.now(timezone.utc)
+        for title,label in [('Which TV stand would you choose for our living room?', 'TV stand recommendations'),
+                            ('Looking for a credenza', 'sideboard recommendations'),
+                            ('Jagger wood door fireplace TV stand', 'Jagger fireplace')]:
+            result=build(now, [], {}, lambda _:feed(title))
+            self.assertFalse(result['rows'])
+            self.assertIn(label,result['market'][0]['tags'])
+        self.assertFalse(build(now,[],{},lambda _:feed('Fireplace remote recommendations'))['market'])
+
     def test_specific_product_intent_and_noise(self):
         now = datetime.now(timezone.utc)
         for raw in ('DIY noise warranty installation', 'heat pump pool heater', 'heat pump water heater'):

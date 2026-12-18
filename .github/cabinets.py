@@ -1,4 +1,4 @@
-"""Attach only known product labels to confirmed BELLEZE alerts."""
+"""Match known cabinet terms without converting a product match into a brand mention."""
 import json
 import re
 from pathlib import Path
@@ -8,7 +8,7 @@ CATALOG = json.loads(Path(__file__).with_name('belleze.json').read_text(encoding
 
 def normalize(text):
     words = re.sub(r'[^a-z0-9]+', ' ', text.lower())
-    words = re.sub(r'\b(center|sideboard|cabinet|unit|stand|console|bookcase|system|piece)s\b', r'\1', words)
+    words = re.sub(r'\b(center|sideboard|cabinet|unit|stand|console|bookcase|system|piece|credenza|fireplace)s\b', r'\1', words)
     return ' ' + words.strip() + ' '
 
 
@@ -28,6 +28,9 @@ def cabinet_tags(text, confirmed=True):
             tags.append(label)
     for section in CATALOG['categories'].values():
         for term in section:
-            if any(normalize(alias) in words for alias in [term, *CATALOG['aliases'].get(term, [])]):
+            pairs = CATALOG['productPairs'].get(term)
+            if pairs and all(any(normalize(option) in words for option in group) for group in pairs):
+                tags.append(term)
+            elif any(normalize(alias) in words for alias in [term, *CATALOG['aliases'].get(term, [])]):
                 tags.append(term)
     return tags

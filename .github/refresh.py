@@ -73,7 +73,7 @@ DELLA_CONTEXT = r'\bdella\s*home\b|mini[ -]?split|heat pump|air condition|\b(ac|
 DELLA_COMPETITORS = r'\b(mr ?cool|senville|daikin|mitsubishi|costway|pioneer|tosot|gree|midea)\b'
 PRODUCT = {
     'DELLA': r'mini[ -]?split|ductless|heat pump',
-    'BELLEZE': r'sideboard|credenza|media (?:wall|console)|entertainment (?:center|wall)|modular (?:storage|cabinet)|tv (?:stand|console|wall unit)|buffet cabinet|bookcase|entry ?way (?:storage )?cabinet|bookshelf with doors'
+    'BELLEZE': r'sideboard|credenza|media (?:wall|console|cabinet)|entertainment (?:center|wall|unit)|modular (?:storage|cabinet)|tv (?:stand|console|wall unit)|(?:buffet|display|bar|fireplace) cabinet|bookcase|entry ?way (?:storage )?cabinet|bookshelf with doors|fireplace (?:stand|console)|(?:jagger|bijou|westmont) (?:fireplace|hutch)'
 }
 SIGNALS = {
     'mini split': r'mini ?splits?',

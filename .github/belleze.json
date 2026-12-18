@@ -10,6 +10,24 @@
     "POVISON": "povison.com"
   },
   "categories": {
+    "系列与柜型": {
+      "Jagger fireplace": "jagger",
+      "Jagger bookcase": "jagger",
+      "Jagger hutch": "jagger",
+      "Bijou fireplace": "bijou-collection",
+      "Westmont fireplace": "westmont"
+    },
+    "常用柜型与选购需求": {
+      "TV console": "tv-stands",
+      "entertainment center": "modular-entertainment-centers",
+      "media console": "tv-stands",
+      "fireplace cabinet": "entertainment-centers-with-fireplace",
+      "display cabinet": "modular-cabinets",
+      "bar cabinet": "",
+      "bookcase": "bookcases-with-doors",
+      "TV stand recommendations": "",
+      "sideboard recommendations": ""
+    },
     "娱乐墙与电视柜": {
       "TV stand": "tv-stands",
       "75 inch TV stand": "tv-stands",
@@ -104,7 +122,8 @@
       "arched door sideboard"
     ],
     "fluted sideboard": [
-      "fluted buffet cabinet"
+      "fluted buffet cabinet",
+      "fluted door sideboard"
     ],
     "sideboard with glass doors": [
       "glass door sideboard"
@@ -115,6 +134,23 @@
     ],
     "modular cabinets": [
       "modular cabinet system"
+    ],
+    "media console": [
+      "media cabinet"
+    ],
+    "TV console": [
+      "television console"
+    ],
+    "entertainment center": [
+      "entertainment unit",
+      "entertainment wall unit"
+    ],
+    "fireplace cabinet": [
+      "fireplace console",
+      "fireplace stand"
+    ],
+    "display cabinet": [
+      "glass display cabinet"
     ]
   },
   "brandTerms": [
@@ -124,5 +160,87 @@
     "BELLEZE TV stand",
     "BELLEZE cabinet",
     "BELLEZE sideboard"
-  ]
+  ],
+  "productPairs": {
+    "Jagger fireplace": [
+      [
+        "jagger"
+      ],
+      [
+        "fireplace"
+      ]
+    ],
+    "Jagger bookcase": [
+      [
+        "jagger"
+      ],
+      [
+        "bookcase",
+        "bookshelf"
+      ]
+    ],
+    "Jagger hutch": [
+      [
+        "jagger"
+      ],
+      [
+        "hutch"
+      ]
+    ],
+    "Bijou fireplace": [
+      [
+        "bijou"
+      ],
+      [
+        "fireplace"
+      ]
+    ],
+    "Westmont fireplace": [
+      [
+        "westmont"
+      ],
+      [
+        "fireplace"
+      ]
+    ],
+    "TV stand recommendations": [
+      [
+        "tv stand",
+        "media console",
+        "tv console",
+        "entertainment center"
+      ],
+      [
+        "recommend",
+        "recommendation",
+        "recommendations",
+        "would you choose",
+        "which one",
+        "looking for",
+        "worth it",
+        "suggestions",
+        "where to buy",
+        "which would you buy"
+      ]
+    ],
+    "sideboard recommendations": [
+      [
+        "sideboard",
+        "credenza",
+        "buffet cabinet"
+      ],
+      [
+        "recommend",
+        "recommendation",
+        "recommendations",
+        "would you choose",
+        "which one",
+        "looking for",
+        "worth it",
+        "suggestions",
+        "where to buy",
+        "which would you buy"
+      ]
+    ]
+  }
 }
