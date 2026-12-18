@@ -265,6 +265,26 @@ nav>div:last-child {white-space:nowrap}
 .stat-card:hover {border-color:var(--accent)}
 .badge {white-space:nowrap}
 .badge-brand {color:#91b6ff}
+.intel,.intel-summary{min-width:0;display:grid;gap:12px;font-size:14px;overflow-wrap:anywhere}
+.intel-line,.intel-summary{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;color:var(--text-secondary);font-size:13px}
+.intel-line strong,.intel-line b,.intel-summary strong{color:var(--text-primary)}
+.intel-coverage{margin-top:8px}
+.intel-summary{border-bottom:1px solid var(--border);margin:0 0 12px;padding:12px 0}
+.intel-summary p{flex-basis:100%}
+.intel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(275px,100%),1fr));gap:12px}
+.intel .section-title{margin:0 auto 0 0}
+.intel section,.intel-grid details{background:var(--bg-secondary);border:1px solid var(--border);border-radius:8px;padding:14px;min-width:0}
+.intel section>*+*,.intel details p{margin-top:8px}
+.intel summary{cursor:pointer;color:#abc7ff;font-size:13px}
+.intel-line select{margin-left:auto}
+.intel-stat{padding:9px 0;border-top:1px solid var(--border)}
+.intel-stat a{margin-left:auto}
+.intel-warn{color:var(--neutral)}
+.intel-bad{color:var(--negative)}
+.intel-ok{color:var(--positive)}
+.intel .source-body{white-space:pre-wrap}
+.intel .note{margin:0}
+.intel-line .select{max-width:100%}
 .badge-unknown {background:var(--bg-tertiary);color:var(--text-secondary)}
 .note,footer {font-size:13px;color:var(--text-secondary);margin:8px 0}
 .warning {color:#ffcf88;margin-bottom:18px}

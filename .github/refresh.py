@@ -3,14 +3,16 @@ import html
 import json
 import os
 import re
-import sys
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit, urlencode
 from urllib.request import HTTPRedirectHandler, build_opener, Request
 from xml.etree import ElementTree as ET
-from cabinets import cabinet_tags
+if __package__:
+    from .cabinets import cabinet_tags
+else:
+    from cabinets import cabinet_tags
 
 BRANDS = ('DELLA', 'BELLEZE')
 LIMIT = 2 * 1024 * 1024
@@ -52,43 +54,104 @@ def canonical(value):
     return f'https://www.reddit.com/r/{sub}/comments/{post}/' + (f'comment/{comment}/' if comment else '')
 
 
-def read_feed(xml, brand, now, links=None):
+DELLA_CONTEXT = r'\bdella\s*home\b|mini[ -]?split|heat pump|air condition|\b(ac|btu|hvac|ductless|optima|serena|vario|econo|motto|\d{1,2}k)\b'
+DELLA_COMPETITORS = r'\b(mr ?cool|senville|daikin|mitsubishi|costway|pioneer|tosot|gree|midea)\b'
+PRODUCT = {
+    'DELLA': r'mini[ -]?split|ductless|heat pump',
+    'BELLEZE': r'sideboard|credenza|media (?:wall|console)|entertainment (?:center|wall)|modular (?:storage|cabinet)|tv (?:stand|console|wall unit)|buffet cabinet|bookcase|entry ?way (?:storage )?cabinet'
+}
+SIGNALS = {
+    'mini split': r'mini ?splits?',
+    'heat pump': r'heat pumps?',
+    'DIY': r'\bdiy\b',
+    '安装': r'installation|installing',
+    '车库': r'garage',
+    '卧室': r'bedroom',
+    '客厅': r'living room',
+    '准备购买': r'about to (buy|order)|ready to buy',
+    '工具租赁': r'vacuum pump|rental kit|install(?:ation)? kit|rent\w* .{0,20}tool|tool rental',
+    '保修': r'\bwarrant(?:y|ies)\b',
+    '配件': r'replacement parts|missing parts|wrong part|wrong piece|broken parts',
+    '选型': r'what size|how many btu|sizing chart',
+    '故障': r'not cooling|compressor failure|refrigerant leak|error code',
+    '选购': r'looking for|recommend|which (?:one|model)|worth it|deciding between',
+    '对比': r'\bvs\b|versus|compar',
+}
+
+
+def unrelated_market(brand, url, text):
+    # "Sideboard" is also a deck-building term. A tabletop TV mount is not a cabinet.
+    if brand != 'BELLEZE':
+        return False
+    return bool(re.search(r'/r/(pauper|magictcg|mtg\w*|modernmagic|yugioh|spikes|edh)/', url, re.I)
+                or re.search(r'\b(deck tech|mana curve|sideboarding|mtg|main deck|maindeck|magic the gathering)\b', text, re.I)
+                or re.search(r'\b(table ?top tv (stand|mount)|universal tv (stand|base)|tv stand legs)\b', text, re.I))
+
+
+def read_feed(xml, brand, now, links=None, stats=None, opportunities=None, local=False):
+    stats = stats if stats is not None else {}
+    stats.update(raw=0, invalid=0, stale=0, unrelated=0, matched=0, added=0, duplicate=0, market=0, newMarket=0)
     if len(xml) > LIMIT or b'<!DOCTYPE' in xml.upper():
         raise ValueError('Invalid XML')
     root = ET.fromstring(xml.decode('utf-8-sig'))
     if root.tag != '{http://www.w3.org/2005/Atom}feed':
         raise ValueError('Invalid feed')
     for entry in root.findall('{*}entry'):
+        stats['raw'] += 1
         published = entry.findtext('{*}published') or entry.findtext('{*}updated')
         if published:
-            event = datetime.fromisoformat(published.replace('Z', '+00:00'))
+            try:
+                event = datetime.fromisoformat(published.replace('Z', '+00:00'))
+                if event.tzinfo is None:
+                    raise ValueError()
+            except ValueError:
+                stats['invalid'] += 1
+                continue
             if event < now - timedelta(days=30) or event > now + timedelta(minutes=5):
+                stats['stale'] += 1
                 continue
         link = entry.find('{*}link')
-        if link is None:
-            continue
-        url = canonical(link.get('href', ''))
+        try:
+            url = canonical(link.get('href', '')) if link is not None else None
+        except ValueError:
+            url = None
         if not url:
+            stats['invalid'] += 1
             continue
         if links is not None and '/comment/' in url:
             links.add(url)
         text = ' '.join(entry.findtext('{*}' + key, '') for key in ('title', 'content', 'summary'))
         text = re.sub('<[^>]*>', ' ', html.unescape(text)).lower()
+        text = ' '.join(text.replace('-', ' ').split())
+        hit = (re.search(r'\bbelleze\b', text) if brand == 'BELLEZE' else
+               re.search(r'\bdella(?:home)?\b', text) and (re.search(DELLA_CONTEXT, text) or re.search(
+                   r'/r/(hvac(advice|people)?|diyheatpumps|heatpumps|minisplits)/', url, re.I)))
+        labels = [label for label, rule in SIGNALS.items() if re.search(rule, text)]
         if brand == 'DELLA':
-            if not re.search(r'\bdella(?:home)?\b', text):
-                continue
-            if not re.search(r'\bdella\s*home\b|mini[ -]?split|heat pump|air condition|\b(ac|btu|hvac)\b|ductless', text) and not re.search(
-                    r'/r/(hvac(advice|people)?|diyheatpumps|heatpumps|minisplits)/', url, re.I):
-                continue
-        elif not re.search(r'\bbelleze\b', text):
+            labels += sorted({re.sub(' ', '', rival).upper() for rival in re.findall(DELLA_COMPETITORS, text)})
+        tags = cabinet_tags(text) if brand == 'BELLEZE' else []
+        if not hit:
+            if opportunities is not None and re.search(PRODUCT[brand], text) and not unrelated_market(brand,url,text):
+                rival = re.search(DELLA_COMPETITORS if brand == 'DELLA' else r'\b(mopio|nathan ?james|povison)\b', text)
+                category = '竞品讨论' if rival else '市场需求'
+                lead = dict(brand=brand, kind=category,url=url, date=now.isoformat(timespec='seconds'), tags=tags + labels)
+                if local:
+                    lead['title'] = html.unescape(re.sub('<[^>]*>', '', entry.findtext('{*}title', '')))[:350]
+                opportunities.append(lead)
+                stats['market'] += 1
+            else:
+                stats['unrelated'] += 1
             continue
+        stats['matched'] += 1
         topic = next((label for label, expr in TOPICS.items() if re.search(expr, text)), '品牌讨论')
         # Google timestamps are not guaranteed to be the original Reddit posting dates.
         row = dict(brand=brand, url=url, topic=topic, discovered=now.isoformat(timespec='seconds'))
-        if brand == 'BELLEZE':
-            tags = cabinet_tags(text)
-            if tags:
-                row['tags'] = tags
+        if local:
+            row['title'] = html.unescape(re.sub('<[^>]*>', '', entry.findtext('{*}title', '')))[:350]
+        if tags:
+            row['tags'] = tags
+        if labels:
+            row['signals'] = labels
         yield row
 
 
@@ -108,9 +171,10 @@ def resolve_titles(snapshot, history, lookup=None):
     def parent(row):
         return row['url'].split('/comment/')[0].rstrip('/')+'/'
 
-    known = {parent(row):row['title'] for row in snapshot['rows'] + history if row.get('title')}
+    targets = snapshot.get('market', []) + snapshot['rows']
+    known = {parent(row):row['title'] for row in targets + history if row.get('title')}
     attempts = 0
-    for row in reversed(snapshot['rows']):
+    for row in reversed(targets):
         link = parent(row)
         if link not in known and attempts < 12 and canonical(link) == link:
             if attempts and not lookup:
@@ -126,23 +190,57 @@ def resolve_titles(snapshot, history, lookup=None):
             row['title'] = known[link]
 
 
-def build(now, history, previous, fetch):
+def build(now, history, previous, fetch, sources=BRANDS, trigger='manual'):
     cutoff = (now - timedelta(days=365)).isoformat()
     reviewed = {key(item) for item in history}
-    current = {key(item): item for item in previous.get('rows', [])
+    current = {key(item): dict(item) for item in previous.get('rows', [])
                if item['discovered'] >= cutoff and key(item) not in reviewed}
     links = set()
-    for brand in BRANDS:
+    stamp = now.isoformat(timespec='seconds')
+    health = {}
+    market = {(row['brand'], row['url']): dict(row) for row in previous.get('market', [])
+              if row['date'] >= cutoff and canonical(row['url']) == row['url']
+              and not unrelated_market(row['brand'],row['url'],row.get('title',''))}
+    prior = previous.get('health', {})
+    confirmed = {(item['brand'],item['url']) for item in history + list(current.values())}
+    for source in sources:
+        brand = source.split('_')[0]
+        last = prior.get(source, {})
+        stats = dict(checked=stamp, success=last.get('success'), discovery=last.get('discovery'), ok=False)
+        health[source] = stats
+        candidates, incoming = [], set()
         try:
-            matches = list(read_feed(fetch(brand), brand, now, links))
-        except Exception as error:
-            # Never propagate a private feed address to public logs.
-            sys.exit(f'{brand} feed failed ({type(error).__name__}). Keeping the prior snapshot.')
+            matches = list(read_feed(fetch(source), brand, now, incoming, stats, candidates, trigger == 'local'))
+        except Exception:
+            # Never include subscription addresses or exception text in public output.
+            continue
+        stats.update(ok=True, success=stamp)
+        links.update(incoming)
         for item in matches:
+            confirmed.add((brand,item['url']))
+            if key(item) in reviewed or key(item) in current:
+                stats['duplicate'] += 1
+            else:
+                stats['added'] += 1
+                stats['discovery'] = stamp
             if key(item) not in reviewed:
                 saved = current.setdefault(key(item), item)
-                if item.get('tags'):
-                    saved['tags'] = list(dict.fromkeys(saved.get('tags', []) + item['tags']))
+                saved['sources'] = sorted(set(saved.get('sources', [])) | {source})
+                for field in ('tags','signals'):
+                    if item.get(field):
+                        saved[field] = list(dict.fromkeys(saved.get(field, []) + item[field]))
+        for row in candidates:
+            ident = (brand,row['url'])
+            if ident in confirmed or ident in market:
+                stats['duplicate'] += 1
+                if ident in market:
+                    market[ident]['tags'] = list(dict.fromkeys(market[ident].get('tags', []) + row['tags']))
+                if ident in market and row.get('title'):
+                    market[ident]['title'] = row['title']
+                continue
+            market[ident] = dict(row,source=source)
+            stats['newMarket'] += 1
+            stats['discovery'] = stamp
     # Extra permalinks from an existing discussion provide context only.
     # A reply is not a brand mention merely because it belongs to the same thread.
     rows = list(current.values())[-2500:]
@@ -154,14 +252,31 @@ def build(now, history, previous, fetch):
     indexed = {item['url'].lower() for item in history + rows}
     extra = [dict(url=url, seen=seen) for url, seen in context.items()
              if '/comment/' in url and url.split('/comment/')[0].lower() in parents and url.lower() not in indexed]
-    return dict(checked=now.isoformat(timespec='seconds'), rows=rows, context=extra[-5000:])
+    opportunity_rows = [row for ident,row in market.items() if ident not in confirmed]
+    today = stamp[:10]
+    days = {day: {source:dict(record) for source,record in counts.items()} for day, counts in previous.get('days', {}).items()
+            if day >= (now - timedelta(days=27)).date().isoformat()}
+    counts = days.setdefault(today, {})
+    for source, stat in health.items():
+        record = counts.setdefault(source, dict(runs=0, success=0, raw=0, added=0))
+        record['runs'] += 1
+        if stat['ok']:
+            record['success'] += 1
+            for field in ('raw','added'):
+                record[field] += stat[field]
+            record['newMarket'] = record.get('newMarket', 0) + stat['newMarket']
+    scheduled = stamp if trigger == 'schedule' else previous.get('scheduled')
+    return dict(checked=stamp, rows=rows, context=extra[-5000:], health=health, days=days,
+                trigger=trigger, scheduled=scheduled, market=opportunity_rows[-1500:])
 
 
 if __name__ == '__main__':
     prior = Path('previous.json')
     history = json.loads(Path('monitor/history.json').read_text(encoding='utf-8'))
+    sources = list(BRANDS) + [b+'_MARKET' for b in BRANDS if os.environ.get(b+'_MARKET_ALERT_FEED')]
     snapshot = build(datetime.now(timezone.utc), history,
-                     json.loads(prior.read_text(encoding='utf-8')) if prior.exists() else {}, download)
+                     json.loads(prior.read_text(encoding='utf-8')) if prior.exists() else {}, download,
+                     sources, os.environ.get('GITHUB_EVENT_NAME','manual'))
     resolve_titles(snapshot, history)
     Path('feed.json').write_text(json.dumps(snapshot, ensure_ascii=False) + '\n', encoding='utf-8')
-    print('Both feeds checked. Active discovery links:', len(snapshot['rows']))
+    print('Sources checked:', {k:v['ok'] for k,v in snapshot['health'].items()})

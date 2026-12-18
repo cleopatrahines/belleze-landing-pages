@@ -10,6 +10,40 @@ def feed(term, link='https://reddit.com/r/help/comments/abc/sample/def/'):
 
 
 class TestSnapshot(unittest.TestCase):
+    def test_non_furniture_sideboards_and_mounts(self):
+        now = datetime.now(timezone.utc)
+        for title, sub in [('Boros sideboard', 'Pauper'),('Deck tech and sideboard guide','cards'),
+                           ('Universal table top TV stand', 'review')]:
+            result = build(now, [], {}, lambda _: feed(title,f'https://reddit.com/r/{sub}/comments/xyz/'))
+            self.assertFalse(result['market'])
+            self.assertEqual(result['health']['BELLEZE']['unrelated'], 1)
+        keep = build(now, [], {}, lambda _: feed('Which TV stand for my living room?'))
+        self.assertEqual(keep['market'][0]['kind'], '市场需求')
+        self.assertIn('TV stand', keep['market'][0]['tags'])
+
+    def test_market_promotion_retention_and_no_private_content(self):
+        now = datetime.now(timezone.utc)
+        first = build(now, [], {}, lambda _: feed('entryway cabinet private test'))
+        self.assertEqual(len(first['market']), 1)
+        self.assertNotIn('private test', str(first))
+        self.assertEqual(first['rows'], [])
+        second = build(now + timedelta(hours=1), [], first, lambda _:feed('BELLEZE entryway cabinet'))
+        self.assertEqual(second['market'], [])
+        self.assertEqual(second['health']['BELLEZE']['added'], 1)
+        self.assertEqual(second['rows'][0]['tags'], ['entryway cabinet'])
+        third = build(now + timedelta(days=29), [], second, lambda _: b'<broken>')
+        self.assertEqual(third['rows'],second['rows'])
+        self.assertEqual(len(third['days']),1)
+
+    def test_invalid_date_isolated_and_market_links_deduplicated(self):
+        raw = feed('heat pump warranty review').replace(b'<entry>',b'<entry><published>unknown</published>').replace(
+            b'</feed>', b'<entry><title>mini split DIY</title><link href="https://reddit.com/r/DIY/comments/k9/"/></entry></feed>')
+        data = build(datetime.now(timezone.utc),[],{},lambda _:raw,['DELLA','DELLA_MARKET'])
+        self.assertEqual(len(data['market']),1)
+        self.assertEqual(data['health']['DELLA']['invalid'],1)
+        self.assertEqual(data['health']['DELLA_MARKET']['duplicate'],1)
+        self.assertEqual(data['health']['DELLA_MARKET']['newMarket'],0)
+
     def test_cabinet_labels_do_not_publish_excerpts_or_count_competitor_only_discussions(self):
         now = datetime.now(timezone.utc)
         terms = 'Jagger modular fireplace TV wall units vs nathanjames.com private-text'
@@ -70,8 +104,32 @@ class TestSnapshot(unittest.TestCase):
         data = build(datetime.now(timezone.utc), history, {}, lambda _: feed(
             'DELLA heat pump', history[0]['url']))
         self.assertEqual(data['rows'], [])
-        with self.assertRaises(SystemExit):
-            build(datetime.now(timezone.utc), [], {}, lambda _: b'<html/>')
+        broken = build(datetime.now(timezone.utc), [], {}, lambda _: b'<html/>')
+        self.assertFalse(any(row['ok'] for row in broken['health'].values()))
+
+    def test_partial_outage_schedule_and_distinct_market(self):
+        now = datetime.now(timezone.utc)
+        previous = build(now, [], {}, lambda _:feed('BELLEZE cabinet'), trigger='schedule')
+        def load(name):
+            if name == 'BELLEZE':
+                raise ValueError('private-subscription')
+            if name == 'DELLA':
+                return feed('Della Serena', 'https://reddit.com/r/home/comments/bb/')
+            return feed('Mopio modular sideboard', 'https://reddit.com/r/home/comments/cc/')
+        later = build(now+timedelta(hours=1), [], previous, load,
+                      ['DELLA','BELLEZE','BELLEZE_MARKET'], 'workflow_dispatch')
+        self.assertEqual(len(later['rows']), 2)
+        self.assertEqual(later['market'][0]['kind'], '竞品讨论')
+        self.assertFalse(later['health']['BELLEZE']['ok'])
+        self.assertEqual(later['health']['BELLEZE']['success'], previous['checked'])
+        self.assertEqual(later['health']['DELLA']['added'], 1)
+        self.assertEqual(later['scheduled'], previous['checked'])
+        self.assertNotIn('private-subscription', str(later))
+        again = build(now+timedelta(hours=2), [], later, load)
+        self.assertEqual(sum(day['DELLA']['runs'] for day in later['days'].values()), 2)
+        self.assertEqual(sum(day['DELLA']['runs'] for day in again['days'].values()), 3)
+        self.assertEqual(again['health']['DELLA']['duplicate'], 1)
+        self.assertEqual(again['health']['DELLA']['added'], 0)
 
     def test_belleze_and_nonbrand(self):
         data = build(datetime.now(timezone.utc), [], {}, lambda _: feed('BELLEZE sideboard assembly'))

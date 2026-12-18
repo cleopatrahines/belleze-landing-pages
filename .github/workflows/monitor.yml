@@ -35,6 +35,8 @@ jobs:
         env:
           DELLA_ALERT_FEED: ${{ secrets.DELLA_ALERT_FEED }}
           BELLEZE_ALERT_FEED: ${{ secrets.BELLEZE_ALERT_FEED }}
+          DELLA_MARKET_ALERT_FEED: ${{ secrets.DELLA_MARKET_ALERT_FEED }}
+          BELLEZE_MARKET_ALERT_FEED: ${{ secrets.BELLEZE_MARKET_ALERT_FEED }}
         run: python3 .github/refresh.py
       - name: Publish only feed.json on the data branch
         shell: bash
