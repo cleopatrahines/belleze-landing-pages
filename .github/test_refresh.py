@@ -115,6 +115,7 @@ class TestSnapshot(unittest.TestCase):
         self.assertNotIn('BELLEZE cabinet',market['market'][0]['tags'])
         self.assertIn('TV Stand',market['market'][0]['tags'])
         cabinet = build(now, [], {}, lambda _:feed('Is BELLEZE furniture good?'))
+        self.assertIn('belleze furniture',cabinet['rows'][0]['tags'])
         self.assertIn('选购',cabinet['rows'][0]['signals'])
 
     def test_non_furniture_sideboards_and_mounts(self):

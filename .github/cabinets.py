@@ -43,6 +43,8 @@ def cabinet_tags(text, confirmed=True):
         hits.discard('Modern')
     furniture = context or any(GROUPS[t] == 'P0' for t in hits)
     tags = []
+    if confirmed and ' belleze furniture ' in words:
+        tags.append('belleze furniture')
     if confirmed and 'belleze.com' in text.lower():
         tags.append('belleze.com')
     if confirmed or furniture:
