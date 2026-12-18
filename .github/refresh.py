@@ -355,12 +355,60 @@ def build(now, history, previous, fetch, sources=BRANDS, trigger='manual'):
                 trigger=trigger, scheduled=scheduled, market=opportunity_rows[-1500:])
 
 
+def automatic_event(now, previous, env):
+    """Return a verifiable automation record, None for manual, or False to skip."""
+    trigger = env.get('GITHUB_EVENT_NAME')
+    if trigger not in ('schedule', 'repository_dispatch'):
+        return None
+    run = env['GITHUB_RUN_ID']
+    if not run.isdecimal():
+        raise ValueError('Missing GitHub run ID')
+    event = dict(run=run, event=trigger, checked=now.isoformat(timespec='seconds'))
+    recent = previous.get('automation', [])
+    if any(item['run'] == run for item in recent):
+        return False
+    if trigger == 'repository_dispatch':
+        timer = env.get('TIMER_RUN', '')
+        if (env.get('GITHUB_ACTOR') != 'github-actions[bot]' or
+                env.get('TIMER_EVENT') != 'reddit-monitor-tick' or not timer.isdecimal()):
+            raise ValueError('Unexpected timer source')
+        if any(item.get('timer') == timer for item in recent):
+            return False
+        started = datetime.fromisoformat(env['TIMER_START'].replace('Z', '+00:00'))
+        if now - started < timedelta(minutes=30):
+            raise ValueError('Timer is early')
+        event.update(timer=timer, started=started.isoformat(timespec='seconds'))
+    elif previous.get('checked'):
+        # Native cron can be delayed. Avoid duplicate reads when the timer is healthy.
+        last = datetime.fromisoformat(previous['checked'].replace('Z', '+00:00'))
+        grace = 35 if previous.get('trigger') == 'repository_dispatch' else 25
+        if now - last < timedelta(minutes=grace):
+            return False
+    return event
+
+
+def cloud_snapshot(now, history, previous, fetch, env):
+    event = automatic_event(now, previous, env)
+    if event is False:
+        return None
+    result = build(now, history, previous, fetch, SOURCES, env.get('GITHUB_EVENT_NAME','manual'))
+    log = previous.get('automation', [])
+    if event:
+        event.update(read=sum(stat['ok'] for stat in result['health'].values()), total=len(result['health']))
+        log = [event, *log]
+    result['automation'] = log[:12]
+    return result
+
+
 if __name__ == '__main__':
     prior = Path('previous.json')
     history = json.loads(Path('monitor/history.json').read_text(encoding='utf-8'))
-    snapshot = build(datetime.now(timezone.utc), history,
-                     json.loads(prior.read_text(encoding='utf-8')) if prior.exists() else {}, download,
-                     SOURCES, os.environ.get('GITHUB_EVENT_NAME','manual'))
+    snapshot = cloud_snapshot(datetime.now(timezone.utc), history,
+                              json.loads(prior.read_text(encoding='utf-8')) if prior.exists() else {},
+                              download, os.environ)
+    if snapshot is None:
+        print('Snapshot already current or timer already handled. No data write.')
+        raise SystemExit(0)
     resolve_titles(snapshot, history)
     Path('feed.json').write_text(json.dumps(snapshot, ensure_ascii=False) + '\n', encoding='utf-8')
     print('Sources checked:', {k:v['ok'] for k,v in snapshot['health'].items()})

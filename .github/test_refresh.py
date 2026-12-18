@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import unittest
-from refresh import build, canonical, resolve_titles, FEED_PLAN, SOURCES, query_terms
+from refresh import build, canonical, resolve_titles, FEED_PLAN, SOURCES, query_terms, cloud_snapshot
 
 
 def feed(term, link='https://reddit.com/r/help/comments/abc/sample/def/'):
@@ -10,6 +10,32 @@ def feed(term, link='https://reddit.com/r/help/comments/abc/sample/def/'):
 
 
 class TestSnapshot(unittest.TestCase):
+    def test_clock_identity_dedupe_and_backup(self):
+        now = datetime.now(timezone.utc)
+        def source(k):
+            query = FEED_PLAN.get(k,{}).get('query','brand')
+            return f'<feed xmlns="http://www.w3.org/2005/Atom"><title>Google Alert - {query}</title></feed>'.encode()
+        tick = dict(GITHUB_EVENT_NAME='repository_dispatch', GITHUB_RUN_ID='123',
+                    GITHUB_ACTOR='github-actions[bot]', TIMER_EVENT='reddit-monitor-tick',
+                    TIMER_RUN='122', TIMER_START=(now-timedelta(minutes=30)).isoformat())
+        cron = dict(GITHUB_EVENT_NAME='schedule', GITHUB_RUN_ID='124')
+        first = cloud_snapshot(now, [], {}, source, tick)
+        self.assertEqual(first['automation'][0]['timer'],'122')
+        self.assertEqual(first['automation'][0]['read'],15)
+        self.assertIsNone(first['scheduled'])
+        self.assertIsNone(cloud_snapshot(now, [], first, source, dict(tick,GITHUB_RUN_ID='125')))
+        self.assertIsNone(cloud_snapshot(now+timedelta(minutes=31), [], first, source, cron))
+        fallback = cloud_snapshot(now+timedelta(minutes=36), [], first, source, cron)
+        self.assertEqual(fallback['scheduled'],fallback['checked'])
+        self.assertEqual(len(fallback['automation']),2)
+        manual = cloud_snapshot(now+timedelta(minutes=37), [], fallback, source, dict(tick,GITHUB_EVENT_NAME='workflow_dispatch'))
+        self.assertEqual(manual['automation'],fallback['automation'])
+        self.assertEqual(manual['scheduled'],fallback['scheduled'])
+        for invalid in [dict(GITHUB_ACTOR='other'),dict(TIMER_EVENT='fake'),dict(TIMER_RUN=''),
+                        dict(TIMER_START=now.isoformat())]:
+            with self.assertRaises(ValueError):
+                cloud_snapshot(now, [], {}, source, dict(tick, **invalid))
+
     def test_extended_alert_vocabulary_matches_query_titles(self):
         rules = {
             'BELLEZE': 'site:reddit.com ("BELLEZE" OR "belleze.com")',

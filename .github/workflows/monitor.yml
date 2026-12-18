@@ -1,19 +1,52 @@
 name: Refresh brand discussions
+run-name: Reddit refresh · ${{ github.event_name }} · ${{ github.run_id }}
 on:
+  repository_dispatch:
+    types: [reddit-monitor-tick]
   schedule:
-    - cron: '9,39 * * * *'
+    - cron: '21,51 * * * *'
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: monitor-data
   cancel-in-progress: false
 
 jobs:
+  # The native schedule is independent of the timer. Restart a stopped chain
+  # without spawning more timers while one is already queued or waiting.
+  recover:
+    if: >-
+      github.event_name == 'schedule' &&
+      github.ref == 'refs/heads/main' &&
+      vars.REDDIT_TIMER_PAUSED != 'true'
+    permissions:
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the timer and rearm it only if idle
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          timer="repos/$GITHUB_REPOSITORY/actions/workflows/reddit-timer.yml"
+          running=$(gh api "$timer/runs?branch=main&per_page=20" \
+            --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+          if [[ "$running" == "0" ]]; then
+            gh workflow run reddit-timer.yml --ref main -R "$GITHUB_REPOSITORY"
+          fi
   refresh:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+        (vars.REDDIT_TIMER_PAUSED != 'true' &&
+          (github.event_name == 'schedule' ||
+           (github.event_name == 'repository_dispatch' && github.actor == 'github-actions[bot]'))))
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -33,6 +66,9 @@ jobs:
           fi
       - name: Read Google Alerts and prepare link metadata
         env:
+          TIMER_RUN: ${{ github.event.client_payload.timer_run }}
+          TIMER_START: ${{ github.event.client_payload.wait_started }}
+          TIMER_EVENT: ${{ github.event.action }}
           DELLA_ALERT_FEED: ${{ secrets.DELLA_ALERT_FEED }}
           BELLEZE_ALERT_FEED: ${{ secrets.BELLEZE_ALERT_FEED }}
           DELLA_MARKET_ALERT_FEED: ${{ secrets.DELLA_MARKET_ALERT_FEED }}
@@ -50,6 +86,7 @@ jobs:
           BELLEZE_STYLE_ALERT_FEED: ${{ secrets.BELLEZE_STYLE_ALERT_FEED }}
         run: python3 .github/refresh.py
       - name: Publish only feed.json on the data branch
+        if: hashFiles('feed.json') != ''
         shell: bash
         run: |
           set -euo pipefail
@@ -61,5 +98,5 @@ jobs:
           if [[ -n "${PRIOR:-}" ]]; then
             parents=(-p "$PRIOR")
           fi
-          commit=$(git commit-tree "$tree" "${parents[@]}" -m 'Refresh public brand links')
+          commit=$(git commit-tree "$tree" "${parents[@]}" -m "Refresh brand links ($GITHUB_EVENT_NAME / $GITHUB_RUN_ID)")
           git push origin "$commit:refs/heads/monitor-data"
