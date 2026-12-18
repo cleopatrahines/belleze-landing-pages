@@ -1,8 +1,8 @@
 {
   "series": {
-    "BELLEZE Jagger": "jagger",
-    "BELLEZE Westmont": "westmont",
-    "BELLEZE Bijou": "bijou-collection"
+    "Jagger": "jagger",
+    "Westmont": "westmont",
+    "Bijou": "bijou-collection"
   },
   "competitors": {
     "Mopio": "mopio.com",
@@ -10,237 +10,229 @@
     "POVISON": "povison.com"
   },
   "categories": {
-    "系列与柜型": {
-      "Jagger fireplace": "jagger",
-      "Jagger bookcase": "jagger",
-      "Jagger hutch": "jagger",
-      "Bijou fireplace": "bijou-collection",
-      "Westmont fireplace": "westmont"
+    "P0 · 核心产品": {
+      "Entertainment Center": "modular-entertainment-centers",
+      "TV Stand": "tv-stands",
+      "Fireplace TV Stand": "fireplace-tv-stands",
+      "Sideboard": "sideboards",
+      "Modular Cabinets": "modular-cabinets",
+      "Display Cabinet": "",
+      "Bookcase": "bookcases-with-doors",
+      "Storage Cabinet": "",
+      "Bar Cabinet": "",
+      "Hutch": ""
     },
-    "常用柜型与选购需求": {
-      "TV console": "tv-stands",
-      "entertainment center": "modular-entertainment-centers",
-      "media console": "tv-stands",
-      "fireplace cabinet": "entertainment-centers-with-fireplace",
-      "display cabinet": "modular-cabinets",
-      "bar cabinet": "",
-      "bookcase": "bookcases-with-doors",
-      "TV stand recommendations": "",
-      "sideboard recommendations": ""
+    "P0 · 空间方案": {
+      "Built-ins": "",
+      "Media Wall": "modular-entertainment-centers",
+      "Wall Unit": "entertainment-wall-units",
+      "Modular Furniture": "",
+      "Cabinet System": "modular-cabinets"
     },
-    "娱乐墙与电视柜": {
-      "TV stand": "tv-stands",
-      "75 inch TV stand": "tv-stands",
-      "built in entertainment center": "entertainment-wall-units",
-      "LED TV stand": "tv-stands",
-      "70 inch TV stand": "tv-stands",
-      "modular entertainment center": "modular-entertainment-centers",
-      "fluted TV stand": "tv-stands",
-      "modular TV stand": "modular-entertainment-centers",
-      "modular media console": "modular-entertainment-centers"
+    "P1 · 设计特征": {
+      "Fluted": "",
+      "Arched": "",
+      "Curved": "",
+      "Glass Door": "sideboards-with-glass-doors",
+      "Wood Door": "",
+      "Electric Fireplace": "",
+      "Adjustable Shelves": ""
     },
-    "壁炉电视柜": {
-      "TV stand with fireplace": "fireplace-tv-stands",
-      "fireplace TV stand": "fireplace-tv-stands",
-      "TV console with fireplace": "fireplace-tv-stands",
-      "electric fireplace TV stand": "fireplace-tv-stands",
-      "electric fireplace entertainment center": "entertainment-centers-with-fireplace",
-      "corner fireplace TV stand": "fireplace-tv-stands",
-      "entertainment center with fireplace": "entertainment-centers-with-fireplace"
-    },
-    "餐边柜": {
-      "buffet cabinet": "sideboards",
-      "sideboard cabinet": "modular-sideboards",
-      "sideboard": "sideboards",
-      "fluted sideboard": "sideboards",
-      "sideboard with glass doors": "sideboards-with-glass-doors",
-      "arched sideboard": "arched-door-sideboards"
-    },
-    "玄关柜、收纳柜与书柜": {
-      "entryway cabinet": "entryway-modular-sideboards",
-      "modular cabinets": "modular-cabinets",
-      "modular storage cabinets": "modular-cabinets",
-      "bookcase with doors": "bookcases-with-doors",
-      "arched bookcase": "arched-bookcases"
-    },
-    "组装与售后": {
-      "assembly": "",
-      "missing parts": "",
-      "replacement parts": "",
-      "damaged delivery": "",
-      "return policy": "",
-      "customer support": "",
-      "warranty": ""
+    "P1 · 家具风格": {
+      "Mid-Century Modern": "",
+      "Modern": "",
+      "Scandinavian": "",
+      "Art Deco": "",
+      "Organic Modern": ""
     }
   },
+  "focus": [
+    "Entertainment Center",
+    "Built-ins",
+    "Media Wall",
+    "Sideboard",
+    "Fireplace TV Stand"
+  ],
   "aliases": {
-    "TV stand with fireplace": [
-      "TV fireplace stand"
+    "Entertainment Center": [
+      "Entertainment Unit",
+      "Entertainment Cabinet",
+      "Entertainment Wall Unit",
+      "Entertainment Centre"
     ],
-    "TV console with fireplace": [
-      "fireplace TV console"
+    "TV Stand": [
+      "TV Console",
+      "Media Console",
+      "TV Cabinet",
+      "Media Cabinet",
+      "Television Stand",
+      "Television Console"
     ],
-    "entertainment center with fireplace": [
-      "fireplace entertainment center",
-      "fireplace TV wall unit",
-      "entertainment center fireplace"
+    "Fireplace TV Stand": [
+      "TV Stand with Fireplace",
+      "TV Stand with Electric Fireplace",
+      "Fireplace TV Console",
+      "TV Console with Fireplace",
+      "Fireplace Media Console",
+      "Media Console with Fireplace",
+      "Fireplace Entertainment Center",
+      "Entertainment Center with Fireplace",
+      "Fireplace TV Wall Unit",
+      "TV Fireplace Stand",
+      "Fireplace Console",
+      "Fireplace Cabinet",
+      "Fireplace Stand"
     ],
-    "bookcase with doors": [
-      "bookshelf with doors"
+    "Sideboard": [
+      "Buffet Cabinet",
+      "Credenza",
+      "Buffet",
+      "Buffet Storage Cabinet"
     ],
-    "entryway cabinet": [
-      "entry way cabinet",
-      "entryway storage cabinet",
-      "entry cabinet",
-      "foyer cabinet"
+    "Modular Cabinets": [
+      "Modular Storage Cabinet",
+      "Modular Cabinetry"
     ],
-    "BELLEZE furniture reviews": [
-      "BELLEZE reviews",
-      "review of BELLEZE furniture",
-      "is BELLEZE furniture good",
-      "is BELLEZE furniture legit"
+    "Display Cabinet": [
+      "Curio Cabinet",
+      "Showcase Cabinet",
+      "Glass Display Cabinet"
     ],
-    "modular media console": [
-      "modular TV console",
-      "modular TV cabinet"
+    "Bookcase": [
+      "Bookshelf",
+      "Book Shelf",
+      "Bookshelves",
+      "Book Shelves"
     ],
-    "built in entertainment center": [
-      "built in media wall",
-      "built in TV wall"
+    "Storage Cabinet": [
+      "Entryway Cabinet",
+      "Entry Way Cabinet",
+      "Entry Cabinet",
+      "Foyer Cabinet",
+      "Entryway Storage Cabinet"
     ],
-    "75 inch TV stand": [
-      "75 TV stand",
-      "TV stand for 75",
-      "75 in TV stand"
+    "Bar Cabinet": [
+      "Liquor Cabinet"
     ],
-    "70 inch TV stand": [
-      "70 TV stand",
-      "TV stand for 70",
-      "70 in TV stand"
+    "Hutch": [
+      "Hutches"
     ],
-    "arched sideboard": [
-      "arched door sideboard"
+    "Built-ins": [
+      "Built In",
+      "Built-in",
+      "Builtins",
+      "Builtin",
+      "Built In Look"
     ],
-    "fluted sideboard": [
-      "fluted buffet cabinet",
-      "fluted door sideboard"
+    "Media Wall": [
+      "TV Wall",
+      "Entertainment Wall"
     ],
-    "sideboard with glass doors": [
-      "glass door sideboard"
+    "Wall Unit": [
+      "Wall Units"
     ],
-    "sideboard": [
-      "modular sideboard",
-      "credenza"
+    "Cabinet System": [
+      "Cabinetry System"
     ],
-    "modular cabinets": [
-      "modular cabinet system"
+    "Fluted": [
+      "Reeded",
+      "Ribbed"
     ],
-    "media console": [
-      "media cabinet"
+    "Arched": [
+      "Arch Door",
+      "Arc Door"
     ],
-    "TV console": [
-      "television console"
+    "Curved": [
+      "Rounded End",
+      "Curved End"
     ],
-    "entertainment center": [
-      "entertainment unit",
-      "entertainment wall unit"
+    "Wood Door": [
+      "Wooden Door"
     ],
-    "fireplace cabinet": [
-      "fireplace console",
-      "fireplace stand"
+    "Adjustable Shelves": [
+      "Adjustable Shelf",
+      "Adjustable Shelving"
     ],
-    "display cabinet": [
-      "glass display cabinet"
+    "Mid-Century Modern": [
+      "MCM",
+      "Mid Century Modern"
+    ],
+    "Nathan James": [
+      "nathanjames.com"
     ]
   },
-  "brandTerms": [
-    "BELLEZE furniture",
-    "BELLEZE furniture reviews",
-    "BELLEZE fireplace TV stand",
-    "BELLEZE TV stand",
-    "BELLEZE cabinet",
-    "BELLEZE sideboard"
+  "context": [
+    "furniture",
+    "cabinet",
+    "cabinetry",
+    "shelving",
+    "shelves",
+    "shelf",
+    "millwork",
+    "media storage",
+    "living room storage",
+    "drawer",
+    "dresser",
+    "carpenter",
+    "joinery",
+    "TV storage"
   ],
-  "productPairs": {
-    "Jagger fireplace": [
-      [
-        "jagger"
-      ],
-      [
-        "fireplace"
-      ]
+  "guarded": [
+    "Built-ins",
+    "Wall Unit",
+    "Hutch"
+  ],
+  "exclude": [
+    "all you can eat",
+    "buffet restaurant",
+    "buffet breakfast",
+    "breakfast buffet",
+    "buffet dinner",
+    "dinner buffet",
+    "lunch buffet",
+    "rabbit hutch",
+    "bunny hutch",
+    "guinea pig hutch",
+    "wall unit air conditioner",
+    "ac wall unit",
+    "air conditioning wall unit",
+    "wall unit ac"
+  ],
+  "intent": [
+    "looking for",
+    "shopping for",
+    "recommend",
+    "recommendation",
+    "recommendations",
+    "would you choose",
+    "which one",
+    "worth it",
+    "suggestions",
+    "where to buy",
+    "which would you buy",
+    "reviews",
+    "review",
+    "is belleze furniture good",
+    "is belleze furniture legit"
+  ],
+  "fit": {
+    "Westmont": [
+      "Fluted",
+      "Curved",
+      "Fireplace TV Stand"
     ],
-    "Jagger bookcase": [
-      [
-        "jagger"
-      ],
-      [
-        "bookcase",
-        "bookshelf"
-      ]
+    "Bijou": [
+      "Arched",
+      "Glass Door",
+      "Mid-Century Modern"
     ],
-    "Jagger hutch": [
-      [
-        "jagger"
-      ],
-      [
-        "hutch"
-      ]
-    ],
-    "Bijou fireplace": [
-      [
-        "bijou"
-      ],
-      [
-        "fireplace"
-      ]
-    ],
-    "Westmont fireplace": [
-      [
-        "westmont"
-      ],
-      [
-        "fireplace"
-      ]
-    ],
-    "TV stand recommendations": [
-      [
-        "tv stand",
-        "media console",
-        "tv console",
-        "entertainment center"
-      ],
-      [
-        "recommend",
-        "recommendation",
-        "recommendations",
-        "would you choose",
-        "which one",
-        "looking for",
-        "worth it",
-        "suggestions",
-        "where to buy",
-        "which would you buy"
-      ]
-    ],
-    "sideboard recommendations": [
-      [
-        "sideboard",
-        "credenza",
-        "buffet cabinet"
-      ],
-      [
-        "recommend",
-        "recommendation",
-        "recommendations",
-        "would you choose",
-        "which one",
-        "looking for",
-        "worth it",
-        "suggestions",
-        "where to buy",
-        "which would you buy"
-      ]
+    "Jagger": [
+      "Hutch",
+      "Built-ins",
+      "Display Cabinet",
+      "Media Wall",
+      "Entertainment Center",
+      "Cabinet System"
     ]
   }
 }

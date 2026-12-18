@@ -10,9 +10,9 @@ from urllib.parse import parse_qs, urlsplit, urlencode
 from urllib.request import HTTPRedirectHandler, build_opener, Request
 from xml.etree import ElementTree as ET
 if __package__:
-    from .cabinets import cabinet_tags
+    from .cabinets import GROUPS, cabinet_tags, cabinet_opportunity, choice_signal
 else:
-    from cabinets import cabinet_tags
+    from cabinets import GROUPS, cabinet_tags, cabinet_opportunity, choice_signal
 
 BRANDS = ('DELLA', 'BELLEZE')
 HVAC = json.loads(Path(__file__).with_name('della.json').read_text(encoding='utf-8'))
@@ -73,7 +73,6 @@ DELLA_CONTEXT = r'\bdella\s*home\b|mini[ -]?split|heat pump|air condition|\b(ac|
 DELLA_COMPETITORS = r'\b(mr ?cool|senville|daikin|mitsubishi|costway|pioneer|tosot|gree|midea)\b'
 PRODUCT = {
     'DELLA': r'mini[ -]?split|ductless|heat pump',
-    'BELLEZE': r'sideboard|credenza|media (?:wall|console|cabinet)|entertainment (?:center|wall|unit)|modular (?:storage|cabinet)|tv (?:stand|console|wall unit)|(?:buffet|display|bar|fireplace) cabinet|bookcase|entry ?way (?:storage )?cabinet|bookshelf with doors|fireplace (?:stand|console)|(?:jagger|bijou|westmont) (?:fireplace|hutch)'
 }
 SIGNALS = {
     'mini split': r'mini ?splits?',
@@ -146,8 +145,11 @@ def read_feed(xml, brand, now, links=None, stats=None, opportunities=None, local
         if brand == 'DELLA':
             labels += sorted({re.sub(' ', '', rival).upper() for rival in re.findall(DELLA_COMPETITORS, text)})
         tags = cabinet_tags(text, bool(hit)) if brand == 'BELLEZE' else hvac_tags(text, bool(hit))
+        if brand == 'BELLEZE' and choice_signal(text) and '选购' not in labels:
+            labels.append('选购')
         if not hit:
-            if opportunities is not None and re.search(PRODUCT[brand], text) and not unrelated_market(brand,url,text):
+            relevant = cabinet_opportunity(tags) if brand == 'BELLEZE' else re.search(PRODUCT[brand], text)
+            if opportunities is not None and relevant and not unrelated_market(brand,url,text):
                 rival = re.search(DELLA_COMPETITORS if brand == 'DELLA' else r'\b(mopio|nathan ?james|povison)\b', text)
                 category = '竞品讨论' if rival else '市场需求'
                 lead = dict(brand=brand, kind=category,url=url, date=now.isoformat(timespec='seconds'), tags=list(dict.fromkeys(tags+labels)))
@@ -269,6 +271,22 @@ def build(now, history, previous, fetch, sources=BRANDS, trigger='manual'):
     extra = [dict(url=url, seen=seen) for url, seen in context.items()
              if '/comment/' in url and url.split('/comment/')[0].lower() in parents and url.lower() not in indexed]
     opportunity_rows = [row for ident,row in market.items() if ident not in confirmed]
+    # Upgrade stored labels as well, retaining original links and discovery dates.
+    for row in rows + opportunity_rows:
+        if row['brand'] != 'BELLEZE':
+            continue
+        old = row.get('tags', [])
+        source = ' | '.join([row.get('title', ''), *old])
+        tags = cabinet_tags(source, 'kind' not in row)
+        # The Google excerpt may be the only place the furniture context occurred.
+        tags.extend(t for t in old if t in GROUPS and t not in tags)
+        signal = 'tags' if 'kind' in row else 'signals'
+        labels = [t for t in old if t in SIGNALS]
+        if choice_signal(source):
+            labels.append('选购')
+        row['tags'] = tags
+        if labels:
+            row[signal] = list(dict.fromkeys(row.get(signal, []) + labels))
     today = stamp[:10]
     days = {day: {source:dict(record) for source,record in counts.items()} for day, counts in previous.get('days', {}).items()
             if day >= (now - timedelta(days=27)).date().isoformat()}

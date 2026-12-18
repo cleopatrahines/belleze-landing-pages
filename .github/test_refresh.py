@@ -12,13 +12,31 @@ def feed(term, link='https://reddit.com/r/help/comments/abc/sample/def/'):
 class TestSnapshot(unittest.TestCase):
     def test_series_and_product_or_question_must_cooccur(self):
         now = datetime.now(timezone.utc)
-        for title,label in [('Which TV stand would you choose for our living room?', 'TV stand recommendations'),
-                            ('Looking for a credenza', 'sideboard recommendations'),
-                            ('Jagger wood door fireplace TV stand', 'Jagger fireplace')]:
+        for title,label in [('Which TV stand would you choose for our living room?', 'TV Stand'),
+                            ('Looking for a credenza', 'Sideboard'),
+                            ('Jagger wood door fireplace TV stand', 'Jagger')]:
             result=build(now, [], {}, lambda _:feed(title))
             self.assertFalse(result['rows'])
             self.assertIn(label,result['market'][0]['tags'])
         self.assertFalse(build(now,[],{},lambda _:feed('Fireplace remote recommendations'))['market'])
+
+    def test_canonical_tags_and_context(self):
+        now = datetime.now(timezone.utc)
+        old = build(now, [], {}, lambda _:feed('Reeded furniture'))
+        self.assertEqual(old['market'][0]['tags'], ['Fluted'])
+        new = build(now, [], old, lambda _:feed('no relevant text'))
+        self.assertEqual(old['market'],new['market'])
+        title = 'Looking for a fluted credenza that could work as a media console.'
+        snapshot = build(now, [], {}, lambda _: feed(title))
+        self.assertEqual(set(snapshot['market'][0]['tags']), {'Fluted','TV Stand','Sideboard','选购'})
+        self.assertFalse(snapshot['rows'])
+        for text in ('modern curved monitor', 'MCM dress', 'built-in refrigerator', 'AC wall unit',
+                     'breakfast buffet', 'rabbit hutch', 'Mick Jagger', 'fireplace remote'):
+            self.assertFalse(build(now, [], {}, lambda _: feed(text))['market'], text)
+        for text,label in [('reeded credenza','Fluted'),('MCM book shelf','Mid-Century Modern'),
+                           ('Built-in storage cabinets','Built-ins'),('TV console with fireplace','Fireplace TV Stand')]:
+            result = build(now, [], {}, lambda _:feed(text))
+            self.assertIn(label,result['market'][0]['tags'])
 
     def test_specific_product_intent_and_noise(self):
         now = datetime.now(timezone.utc)
@@ -30,9 +48,9 @@ class TestSnapshot(unittest.TestCase):
             self.assertIn(term,sample['rows'][0]['tags'])
         market = build(now, [], {}, lambda _:feed('modular media console'))
         self.assertNotIn('BELLEZE cabinet',market['market'][0]['tags'])
-        self.assertIn('modular media console',market['market'][0]['tags'])
+        self.assertIn('TV Stand',market['market'][0]['tags'])
         cabinet = build(now, [], {}, lambda _:feed('Is BELLEZE furniture good?'))
-        self.assertIn('BELLEZE furniture reviews',cabinet['rows'][0]['tags'])
+        self.assertIn('选购',cabinet['rows'][0]['signals'])
 
     def test_non_furniture_sideboards_and_mounts(self):
         now = datetime.now(timezone.utc)
@@ -43,7 +61,7 @@ class TestSnapshot(unittest.TestCase):
             self.assertEqual(result['health']['BELLEZE']['unrelated'], 1)
         keep = build(now, [], {}, lambda _: feed('Which TV stand for my living room?'))
         self.assertEqual(keep['market'][0]['kind'], '市场需求')
-        self.assertIn('TV stand', keep['market'][0]['tags'])
+        self.assertIn('TV Stand', keep['market'][0]['tags'])
 
     def test_market_promotion_retention_and_no_private_content(self):
         now = datetime.now(timezone.utc)
@@ -54,7 +72,7 @@ class TestSnapshot(unittest.TestCase):
         second = build(now + timedelta(hours=1), [], first, lambda _:feed('BELLEZE entryway cabinet'))
         self.assertEqual(second['market'], [])
         self.assertEqual(second['health']['BELLEZE']['added'], 1)
-        self.assertEqual(second['rows'][0]['tags'], ['entryway cabinet'])
+        self.assertEqual(second['rows'][0]['tags'], ['Storage Cabinet'])
         third = build(now + timedelta(days=29), [], second, lambda _: b'<broken>')
         self.assertEqual(third['rows'],second['rows'])
         self.assertEqual(len(third['days']),1)
@@ -75,8 +93,8 @@ class TestSnapshot(unittest.TestCase):
         first = build(now, [], {}, lambda _: feed('Belleze ' + terms))
         self.assertEqual(len(first['rows']), 1)
         tags = first['rows'][0]['tags']
-        self.assertIn('BELLEZE Jagger', tags)
-        self.assertIn('entertainment center with fireplace', tags)
+        self.assertIn('Jagger', tags)
+        self.assertIn('Fireplace TV Stand', tags)
         self.assertIn('Nathan James', tags)
         self.assertNotIn('private-text', str(first))
         later = build(now + timedelta(days=1), [], first, lambda _: feed('Belleze vs Mopio'))
