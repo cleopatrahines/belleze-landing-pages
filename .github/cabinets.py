@@ -12,14 +12,17 @@ def normalize(text):
     return ' ' + words.strip() + ' '
 
 
-def cabinet_tags(text):
+def cabinet_tags(text, confirmed=True):
     words = normalize(text)
     tags = []
     if 'belleze.com' in text.lower():
         tags.append('belleze.com')
-    for label in CATALOG['series']:
-        if normalize(label.removeprefix('BELLEZE ')) in words:
-            tags.append(label)
+    if confirmed:
+        for label in [*CATALOG['series'], *CATALOG['brandTerms']]:
+            value = label.removeprefix('BELLEZE ') if label in CATALOG['series'] else label
+            variants = [value, *CATALOG['aliases'].get(label, [])]
+            if any(normalize(alias) in words for alias in variants):
+                tags.append(label)
     for label, domain in CATALOG['competitors'].items():
         if normalize(label) in words or normalize(domain) in words:
             tags.append(label)

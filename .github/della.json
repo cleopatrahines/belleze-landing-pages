@@ -1,0 +1,31 @@
+{
+  "选型与预算": {
+    "mini split": "mini split|分体机|分体空调",
+    "DIY mini split": "diy|self install|自装|自行安装",
+    "mini split system cost": "price|cost|quote|budget|报价|预算|价格",
+    "mini split installation cost": "installation cost|install cost|install quote|labor cost|安装费|安装报价",
+    "mini split for garage": "garage|车库",
+    "mini split heat pump": "heat pump|热泵"
+  },
+  "多区与机型": {
+    "multi zone mini split": "multi zone|multizone|multi head|多区|[二两三四五2345]区|一拖多",
+    "2 zone mini split": "2 zone|two zone|dual zone|2 head|two head|双区|两区|二区|一拖二",
+    "3 zone mini split": "3 zone|three zone|tri zone|3 head|three head|三区|一拖三",
+    "4 zone mini split": "4 zone|four zone|quad zone|4 head|four head|四区|一拖四",
+    "ceiling cassette mini split": "ceiling cassette|ceiling mounted cassette|吸顶|天花机",
+    "hyper heat mini split": "hyper heat|hyperheat|超低温"
+  },
+  "制冷量": {
+    "9000 BTU mini split": "9000 btu|9k|9 k btu",
+    "12000 BTU mini split": "12000 btu|12k|12 k btu",
+    "18000 BTU mini split": "18000 btu|18k|18 k btu",
+    "24000 BTU mini split": "24000 btu|24k|24 k btu",
+    "36000 BTU mini split": "36000 btu|36k|36 k btu"
+  },
+  "品牌服务": {
+    "DELLA mini split warranty": "warranty|warranties|保修",
+    "DELLA mini split parts": "replacement part|spare part|配件|零件|补件",
+    "DELLA rental kit": "rental kit|tool rental|rent the kit|工具租|租用|工具包",
+    "DELLA mini split remote": "remote|遥控器"
+  }
+}

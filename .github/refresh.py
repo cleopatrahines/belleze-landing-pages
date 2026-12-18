@@ -15,6 +15,21 @@ else:
     from cabinets import cabinet_tags
 
 BRANDS = ('DELLA', 'BELLEZE')
+HVAC = json.loads(Path(__file__).with_name('della.json').read_text(encoding='utf-8'))
+
+
+def hvac_tags(value, confirmed):
+    text = re.sub(r'(\d),(\d{3})', r'\1\2', value.lower())
+    text = re.sub(r'(\d)btus?\b',r'\1 btu', text)
+    text = re.sub(r'[^a-z0-9]+',' ',text)
+    text = re.sub(r'\bmini ?splits?\b','mini split',text)
+    text = ' ' + re.sub(r'\b(part|zone)s\b',r'\1',text).strip() + ' '
+    split = re.search(r' (mini split|optima|serena|vario|econo|motto) ',text)
+    return [term for section in HVAC.values() for term, aliases in section.items()
+            if (confirmed or not term.startswith('DELLA ')) and (split or term == 'DELLA rental kit')
+            and any(' '+alias+' ' in text for alias in aliases.split('|'))]
+
+
 LIMIT = 2 * 1024 * 1024
 TOPICS = {
     '保修与售后': r'warrant|customer service|support|refund|return policy|replacement',
@@ -58,7 +73,7 @@ DELLA_CONTEXT = r'\bdella\s*home\b|mini[ -]?split|heat pump|air condition|\b(ac|
 DELLA_COMPETITORS = r'\b(mr ?cool|senville|daikin|mitsubishi|costway|pioneer|tosot|gree|midea)\b'
 PRODUCT = {
     'DELLA': r'mini[ -]?split|ductless|heat pump',
-    'BELLEZE': r'sideboard|credenza|media (?:wall|console)|entertainment (?:center|wall)|modular (?:storage|cabinet)|tv (?:stand|console|wall unit)|buffet cabinet|bookcase|entry ?way (?:storage )?cabinet'
+    'BELLEZE': r'sideboard|credenza|media (?:wall|console)|entertainment (?:center|wall)|modular (?:storage|cabinet)|tv (?:stand|console|wall unit)|buffet cabinet|bookcase|entry ?way (?:storage )?cabinet|bookshelf with doors'
 }
 SIGNALS = {
     'mini split': r'mini ?splits?',
@@ -81,8 +96,9 @@ SIGNALS = {
 
 def unrelated_market(brand, url, text):
     # "Sideboard" is also a deck-building term. A tabletop TV mount is not a cabinet.
-    if brand != 'BELLEZE':
-        return False
+    if brand == 'DELLA':
+        return not re.search(r'mini[ -]?split|ductless',text,re.I) and bool(re.search(
+            r'\b(pool heat pump|heat pump (?:dryer|water heater)|heat pump tumble dryer|heat pump pool)\b',text,re.I))
     return bool(re.search(r'/r/(pauper|magictcg|mtg\w*|modernmagic|yugioh|spikes|edh)/', url, re.I)
                 or re.search(r'\b(deck tech|mana curve|sideboarding|mtg|main deck|maindeck|magic the gathering)\b', text, re.I)
                 or re.search(r'\b(table ?top tv (stand|mount)|universal tv (stand|base)|tv stand legs)\b', text, re.I))
@@ -129,12 +145,12 @@ def read_feed(xml, brand, now, links=None, stats=None, opportunities=None, local
         labels = [label for label, rule in SIGNALS.items() if re.search(rule, text)]
         if brand == 'DELLA':
             labels += sorted({re.sub(' ', '', rival).upper() for rival in re.findall(DELLA_COMPETITORS, text)})
-        tags = cabinet_tags(text) if brand == 'BELLEZE' else []
+        tags = cabinet_tags(text, bool(hit)) if brand == 'BELLEZE' else hvac_tags(text, bool(hit))
         if not hit:
             if opportunities is not None and re.search(PRODUCT[brand], text) and not unrelated_market(brand,url,text):
                 rival = re.search(DELLA_COMPETITORS if brand == 'DELLA' else r'\b(mopio|nathan ?james|povison)\b', text)
                 category = '竞品讨论' if rival else '市场需求'
-                lead = dict(brand=brand, kind=category,url=url, date=now.isoformat(timespec='seconds'), tags=tags + labels)
+                lead = dict(brand=brand, kind=category,url=url, date=now.isoformat(timespec='seconds'), tags=list(dict.fromkeys(tags+labels)))
                 if local:
                     lead['title'] = html.unescape(re.sub('<[^>]*>', '', entry.findtext('{*}title', '')))[:350]
                 opportunities.append(lead)

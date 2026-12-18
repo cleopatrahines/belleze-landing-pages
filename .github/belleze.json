@@ -10,23 +10,40 @@
     "POVISON": "povison.com"
   },
   "categories": {
-    "电视柜与娱乐墙": {
+    "娱乐墙与电视柜": {
       "TV stand": "tv-stands",
+      "75 inch TV stand": "tv-stands",
+      "built in entertainment center": "entertainment-wall-units",
+      "LED TV stand": "tv-stands",
+      "70 inch TV stand": "tv-stands",
+      "modular entertainment center": "modular-entertainment-centers",
+      "fluted TV stand": "tv-stands",
+      "modular TV stand": "modular-entertainment-centers",
+      "modular media console": "modular-entertainment-centers"
+    },
+    "壁炉电视柜": {
       "TV stand with fireplace": "fireplace-tv-stands",
       "fireplace TV stand": "fireplace-tv-stands",
       "TV console with fireplace": "fireplace-tv-stands",
-      "modular entertainment center": "modular-entertainment-centers",
+      "electric fireplace TV stand": "fireplace-tv-stands",
+      "electric fireplace entertainment center": "entertainment-centers-with-fireplace",
+      "corner fireplace TV stand": "fireplace-tv-stands",
       "entertainment center with fireplace": "entertainment-centers-with-fireplace"
     },
     "餐边柜": {
       "buffet cabinet": "sideboards",
       "sideboard cabinet": "modular-sideboards",
-      "sideboard": "sideboards"
+      "sideboard": "sideboards",
+      "fluted sideboard": "sideboards",
+      "sideboard with glass doors": "sideboards-with-glass-doors",
+      "arched sideboard": "arched-door-sideboards"
     },
     "玄关柜、收纳柜与书柜": {
       "entryway cabinet": "entryway-modular-sideboards",
       "modular cabinets": "modular-cabinets",
-      "bookcase with doors": "bookcases-with-doors"
+      "modular storage cabinets": "modular-cabinets",
+      "bookcase with doors": "bookcases-with-doors",
+      "arched bookcase": "arched-bookcases"
     },
     "组装与售后": {
       "assembly": "",
@@ -50,15 +67,62 @@
       "fireplace TV wall unit",
       "entertainment center fireplace"
     ],
-    "modular cabinets": [
-      "modular storage cabinets"
-    ],
     "bookcase with doors": [
       "bookshelf with doors"
     ],
     "entryway cabinet": [
       "entry way cabinet",
-      "entryway storage cabinet"
+      "entryway storage cabinet",
+      "entry cabinet",
+      "foyer cabinet"
+    ],
+    "BELLEZE furniture reviews": [
+      "BELLEZE reviews",
+      "review of BELLEZE furniture",
+      "is BELLEZE furniture good",
+      "is BELLEZE furniture legit"
+    ],
+    "modular media console": [
+      "modular TV console",
+      "modular TV cabinet"
+    ],
+    "built in entertainment center": [
+      "built in media wall",
+      "built in TV wall"
+    ],
+    "75 inch TV stand": [
+      "75 TV stand",
+      "TV stand for 75",
+      "75 in TV stand"
+    ],
+    "70 inch TV stand": [
+      "70 TV stand",
+      "TV stand for 70",
+      "70 in TV stand"
+    ],
+    "arched sideboard": [
+      "arched door sideboard"
+    ],
+    "fluted sideboard": [
+      "fluted buffet cabinet"
+    ],
+    "sideboard with glass doors": [
+      "glass door sideboard"
+    ],
+    "sideboard": [
+      "modular sideboard",
+      "credenza"
+    ],
+    "modular cabinets": [
+      "modular cabinet system"
     ]
-  }
+  },
+  "brandTerms": [
+    "BELLEZE furniture",
+    "BELLEZE furniture reviews",
+    "BELLEZE fireplace TV stand",
+    "BELLEZE TV stand",
+    "BELLEZE cabinet",
+    "BELLEZE sideboard"
+  ]
 }

@@ -10,6 +10,20 @@ def feed(term, link='https://reddit.com/r/help/comments/abc/sample/def/'):
 
 
 class TestSnapshot(unittest.TestCase):
+    def test_specific_product_intent_and_noise(self):
+        now = datetime.now(timezone.utc)
+        for raw in ('DIY noise warranty installation', 'heat pump pool heater', 'heat pump water heater'):
+            out = build(now, [], {}, lambda _: feed(raw))
+            self.assertEqual(out['rows'] + out['market'], [])
+        sample = build(now, [], {}, lambda _: feed('DELLA DIY 18,000 BTU mini-split for my garage'))
+        for term in ('DIY mini split','18000 BTU mini split','mini split for garage'):
+            self.assertIn(term,sample['rows'][0]['tags'])
+        market = build(now, [], {}, lambda _:feed('modular media console'))
+        self.assertNotIn('BELLEZE cabinet',market['market'][0]['tags'])
+        self.assertIn('modular media console',market['market'][0]['tags'])
+        cabinet = build(now, [], {}, lambda _:feed('Is BELLEZE furniture good?'))
+        self.assertIn('BELLEZE furniture reviews',cabinet['rows'][0]['tags'])
+
     def test_non_furniture_sideboards_and_mounts(self):
         now = datetime.now(timezone.utc)
         for title, sub in [('Boros sideboard', 'Pauper'),('Deck tech and sideboard guide','cards'),
