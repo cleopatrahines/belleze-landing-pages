@@ -4,17 +4,36 @@ import json
 import os
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit, urlencode
 from urllib.request import HTTPRedirectHandler, build_opener, Request
 from xml.etree import ElementTree as ET
 if __package__:
-    from .cabinets import GROUPS, cabinet_tags, cabinet_opportunity, choice_signal
+    from .cabinets import CATALOG, GROUPS, cabinet_tags, cabinet_opportunity, choice_signal
 else:
-    from cabinets import GROUPS, cabinet_tags, cabinet_opportunity, choice_signal
+    from cabinets import CATALOG, GROUPS, cabinet_tags, cabinet_opportunity, choice_signal
 
 BRANDS = ('DELLA', 'BELLEZE')
+FEED_PLAN = json.loads(Path(__file__).with_name('belleze_feeds.json').read_text(encoding='utf-8'))
+SOURCES = (*BRANDS, 'DELLA_MARKET', 'BELLEZE_MARKET', *FEED_PLAN)
+STANDARD = ['BELLEZE','belleze.com',*CATALOG['series'],*CATALOG['competitors'],*GROUPS]
+VARIANTS = [term for group in CATALOG['aliases'].values() for term in group]
+
+
+def query_terms(title):
+    # Count exact alternatives in the first OR group, not words used only as context.
+    match = re.search(r'site:reddit\.com\s+\(([^()]+)\)', title, re.I)
+    return {v.strip().strip('"').casefold() for v in match[1].split(' OR ')} if match else set()
+
+
+def vocabulary_coverage(terms):
+    def counts(words):
+        return dict(covered=sum(w.casefold() in terms for w in words),total=len(words))
+    return dict(standard=counts(STANDARD),aliases=counts(VARIANTS))
+
+
 HVAC = json.loads(Path(__file__).with_name('della.json').read_text(encoding='utf-8'))
 
 
@@ -103,7 +122,7 @@ def unrelated_market(brand, url, text):
                 or re.search(r'\b(table ?top tv (stand|mount)|universal tv (stand|base)|tv stand legs)\b', text, re.I))
 
 
-def read_feed(xml, brand, now, links=None, stats=None, opportunities=None, local=False):
+def read_feed(xml, brand, now, links=None, stats=None, opportunities=None, local=False, source=None, terms=None):
     stats = stats if stats is not None else {}
     stats.update(raw=0, invalid=0, stale=0, unrelated=0, matched=0, added=0, duplicate=0, market=0, newMarket=0)
     if len(xml) > LIMIT or b'<!DOCTYPE' in xml.upper():
@@ -111,6 +130,11 @@ def read_feed(xml, brand, now, links=None, stats=None, opportunities=None, local
     root = ET.fromstring(xml.decode('utf-8-sig'))
     if root.tag != '{http://www.w3.org/2005/Atom}feed':
         raise ValueError('Invalid feed')
+    if brand == 'BELLEZE' and terms is not None:
+        title = root.findtext('{*}title', '')
+        if source in FEED_PLAN and not title.strip().endswith(FEED_PLAN[source]['query']):
+            raise ValueError('Feed query mismatch')
+        terms.update(query_terms(title))
     for entry in root.findall('{*}entry'):
         stats['raw'] += 1
         published = entry.findtext('{*}published') or entry.findtext('{*}updated')
@@ -138,6 +162,10 @@ def read_feed(xml, brand, now, links=None, stats=None, opportunities=None, local
         text = ' '.join(entry.findtext('{*}' + key, '') for key in ('title', 'content', 'summary'))
         text = re.sub('<[^>]*>', ' ', html.unescape(text)).lower()
         text = ' '.join(text.replace('-', ' ').split())
+        if brand == 'BELLEZE':
+            # Google snippets can include the community's navigation and description.
+            text = re.sub(r'iconic mid century modern furniture pieces\.?\s*clear search\.?\s*search reddit', ' ', text)
+            text = re.sub(r'\bbuilt in (?=(?:ambient |led )?(?:lights?|lighting|charger|speaker|planter)\b)', '', text)
         hit = (re.search(r'\bbelleze\b', text) if brand == 'BELLEZE' else
                re.search(r'\bdella(?:home)?\b', text) and (re.search(DELLA_CONTEXT, text) or re.search(
                    r'/r/(hvac(advice|people)?|diyheatpumps|heatpumps|minisplits)/', url, re.I)))
@@ -149,6 +177,8 @@ def read_feed(xml, brand, now, links=None, stats=None, opportunities=None, local
             labels.append('选购')
         if not hit:
             relevant = cabinet_opportunity(tags) if brand == 'BELLEZE' else re.search(PRODUCT[brand], text)
+            if brand == 'BELLEZE' and 'Built-ins' in tags and re.search(r'\b(house|atriums?|floor plans?)\b',text):
+                relevant = bool(re.search(r'cabinet|shelv|bookcase|closet|storage|carpentr|media wall|tv stand|sideboard',text))
             if opportunities is not None and relevant and not unrelated_market(brand,url,text):
                 rival = re.search(DELLA_COMPETITORS if brand == 'DELLA' else r'\b(mopio|nathan ?james|povison)\b', text)
                 category = '竞品讨论' if rival else '市场需求'
@@ -208,6 +238,17 @@ def resolve_titles(snapshot, history, lookup=None):
             row['title'] = known[link]
 
 
+def fetch_batches(sources, fetch):
+    # Fetch independently, then merge in stable order. Original brand feeds win ties.
+    def receive(source):
+        try:
+            return fetch(source)
+        except Exception:
+            return None
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return list(pool.map(receive, sources))
+
+
 def build(now, history, previous, fetch, sources=BRANDS, trigger='manual'):
     cutoff = (now - timedelta(days=365)).isoformat()
     reviewed = {key(item) for item in history}
@@ -221,18 +262,25 @@ def build(now, history, previous, fetch, sources=BRANDS, trigger='manual'):
               and not unrelated_market(row['brand'],row['url'],row.get('title',''))}
     prior = previous.get('health', {})
     confirmed = {(item['brand'],item['url']) for item in history + list(current.values())}
-    for source in sources:
+    terms = set()
+    for source, xml in zip(sources, fetch_batches(sources,fetch)):
         brand = source.split('_')[0]
         last = prior.get(source, {})
         stats = dict(checked=stamp, success=last.get('success'), discovery=last.get('discovery'), ok=False)
         health[source] = stats
+        if source in FEED_PLAN:
+            stats['label'] = FEED_PLAN[source]['label']
+        if xml is None:
+            continue
         candidates, incoming = [], set()
+        confirmed_terms = set()
         try:
-            matches = list(read_feed(fetch(source), brand, now, incoming, stats, candidates, trigger == 'local'))
+            matches = list(read_feed(xml, brand, now, incoming, stats, candidates, trigger == 'local',source,confirmed_terms))
         except Exception:
             # Never include subscription addresses or exception text in public output.
             continue
         stats.update(ok=True, success=stamp)
+        terms.update(confirmed_terms)
         links.update(incoming)
         for item in matches:
             confirmed.add((brand,item['url']))
@@ -253,6 +301,8 @@ def build(now, history, previous, fetch, sources=BRANDS, trigger='manual'):
                 stats['duplicate'] += 1
                 if ident in market:
                     market[ident]['tags'] = list(dict.fromkeys(market[ident].get('tags', []) + row['tags']))
+                    if row['kind'] == '竞品讨论':
+                        market[ident]['kind'] = row['kind']
                 if ident in market and row.get('title'):
                     market[ident]['title'] = row['title']
                 continue
@@ -301,16 +351,17 @@ def build(now, history, previous, fetch, sources=BRANDS, trigger='manual'):
             record['newMarket'] = record.get('newMarket', 0) + stat['newMarket']
     scheduled = stamp if trigger == 'schedule' else previous.get('scheduled')
     return dict(checked=stamp, rows=rows, context=extra[-5000:], health=health, days=days,
+                vocabulary=vocabulary_coverage(terms),
                 trigger=trigger, scheduled=scheduled, market=opportunity_rows[-1500:])
 
 
 if __name__ == '__main__':
     prior = Path('previous.json')
     history = json.loads(Path('monitor/history.json').read_text(encoding='utf-8'))
-    sources = list(BRANDS) + [b+'_MARKET' for b in BRANDS if os.environ.get(b+'_MARKET_ALERT_FEED')]
     snapshot = build(datetime.now(timezone.utc), history,
                      json.loads(prior.read_text(encoding='utf-8')) if prior.exists() else {}, download,
-                     sources, os.environ.get('GITHUB_EVENT_NAME','manual'))
+                     SOURCES, os.environ.get('GITHUB_EVENT_NAME','manual'))
     resolve_titles(snapshot, history)
     Path('feed.json').write_text(json.dumps(snapshot, ensure_ascii=False) + '\n', encoding='utf-8')
     print('Sources checked:', {k:v['ok'] for k,v in snapshot['health'].items()})
+    print('Verified query vocabulary:',snapshot['vocabulary'])

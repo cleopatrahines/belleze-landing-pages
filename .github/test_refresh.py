@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import unittest
-from refresh import build, canonical, resolve_titles
+from refresh import build, canonical, resolve_titles, FEED_PLAN, SOURCES, query_terms
 
 
 def feed(term, link='https://reddit.com/r/help/comments/abc/sample/def/'):
@@ -10,6 +10,45 @@ def feed(term, link='https://reddit.com/r/help/comments/abc/sample/def/'):
 
 
 class TestSnapshot(unittest.TestCase):
+    def test_extended_alert_vocabulary_matches_query_titles(self):
+        rules = {
+            'BELLEZE': 'site:reddit.com ("BELLEZE" OR "belleze.com")',
+            'BELLEZE_MARKET': 'site:reddit.com ("TV stand" OR "fireplace TV stand" OR "entertainment center" OR "buffet cabinet" OR sideboard OR "entryway cabinet" OR "modular cabinets" OR "bookcase with doors" OR Mopio OR "Nathan James" OR Povison)',
+            **{k:v['query'] for k,v in FEED_PLAN.items()}
+        }
+        self.assertEqual(len(rules),13)
+        self.assertEqual(len(SOURCES),15)
+        def xml(q):
+            return f'<feed xmlns="http://www.w3.org/2005/Atom"><title>Google Alert - {q}</title></feed>'.encode()
+        data = build(datetime.now(timezone.utc), [], {}, lambda s:xml(rules[s]),list(rules))
+        self.assertEqual(data['vocabulary']['standard'],{'covered':35,'total':35})
+        self.assertEqual(data['vocabulary']['aliases'],{'covered':64,'total':64})
+        self.assertNotIn('furniture',query_terms(rules['BELLEZE_STYLE']))
+        broken = build(datetime.now(timezone.utc),[],data,lambda s:xml(rules['BELLEZE'] if s=='BELLEZE_STYLE' else rules[s]),list(rules))
+        self.assertFalse(broken['health']['BELLEZE_STYLE']['ok'])
+        self.assertLess(broken['vocabulary']['standard']['covered'],35)
+        self.assertTrue(broken['health']['BELLEZE_SIDE']['ok'])
+
+    def test_noise_from_navigation_and_built_in_accessories(self):
+        now = datetime.now(timezone.utc)
+        for sample in ['Is it MCM? Iconic mid-century modern furniture pieces. Clear search. Search Reddit',
+                       'TV room cabinet with built-in ambient light', 'MCM house has built-ins and a built-in planter']:
+            self.assertFalse(build(now, [], {}, lambda _:feed(sample))['market'])
+        data = build(now, [], {}, lambda _:feed('Built-in shelving for a media wall'))
+        self.assertIn('Built-ins',data['market'][0]['tags'])
+
+    def test_multi_source_duplicates_preserve_brand_and_market_boundaries(self):
+        now = datetime.now(timezone.utc)
+        def load(key):
+            title=FEED_PLAN[key]['query']
+            return feed('looking for a fluted credenza for my TV').replace(b'<entry>',f'<title>Google Alert - {title}</title><entry>'.encode())
+        data=build(now,[],{},load,['BELLEZE_SHAPE','BELLEZE_SIDE'])
+        self.assertEqual(len(data['market']),1)
+        self.assertEqual(data['health']['BELLEZE_SIDE']['duplicate'],1)
+        self.assertEqual(data['rows'],[])
+        self.assertIn('Fluted',data['market'][0]['tags'])
+        self.assertNotIn('Google Alert -',str(data))
+
     def test_series_and_product_or_question_must_cooccur(self):
         now = datetime.now(timezone.utc)
         for title,label in [('Which TV stand would you choose for our living room?', 'TV Stand'),
