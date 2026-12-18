@@ -1,0 +1,52 @@
+name: Refresh brand discussions
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: monitor-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          sparse-checkout: |
+            .github
+            monitor
+      - name: Load the previous public snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "$(git ls-remote --heads origin refs/heads/monitor-data)" ]]; then
+            git fetch --depth=1 origin refs/heads/monitor-data
+            git show FETCH_HEAD:feed.json > previous.json
+            echo "PRIOR=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_ENV"
+          fi
+      - name: Read Google Alerts and prepare link metadata
+        env:
+          DELLA_ALERT_FEED: ${{ secrets.DELLA_ALERT_FEED }}
+          BELLEZE_ALERT_FEED: ${{ secrets.BELLEZE_ALERT_FEED }}
+        run: python3 .github/refresh.py
+      - name: Publish only feed.json on the data branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          blob=$(git hash-object -w feed.json)
+          tree=$(printf '100644 blob %s\tfeed.json\n' "$blob" | git mktree)
+          parents=()
+          if [[ -n "${PRIOR:-}" ]]; then
+            parents=(-p "$PRIOR")
+          fi
+          commit=$(git commit-tree "$tree" "${parents[@]}" -m 'Refresh public brand links')
+          git push origin "$commit:refs/heads/monitor-data"

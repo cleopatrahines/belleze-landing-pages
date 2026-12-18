@@ -1,0 +1,113 @@
+"""Only publish canonical discussion links, derived topic labels and discovery times."""
+import html
+import json
+import os
+import re
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+from urllib.request import HTTPRedirectHandler, build_opener
+from xml.etree import ElementTree as ET
+
+BRANDS = ('DELLA', 'BELLEZE')
+LIMIT = 2 * 1024 * 1024
+TOPICS = {
+    '保修与售后': r'warrant|customer service|support|refund|return policy|replacement',
+    '安装与工具': r'install|assembly|assemble|mounting|tool kit|rental|vacuum pump',
+    '价格与选型': r'budget|cost|price|quote|recommend|worth',
+    '机型对比': r'\bvs\b|versus|compar',
+    '使用体验': r'review|experience|owner|using',
+}
+
+
+class NoRedirects(HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def download(brand):
+    url = os.environ[brand + '_ALERT_FEED'].strip()
+    if not re.fullmatch(r'https://www\.google\.com/alerts/feeds/[0-9]+/[0-9]+', url):
+        raise ValueError('Invalid feed configuration')
+    with build_opener(NoRedirects).open(url, timeout=25) as response:
+        return response.read(LIMIT + 1)
+
+
+def canonical(value):
+    target = urlsplit(value)
+    if target.hostname == 'www.google.com' and target.path == '/url':
+        params = parse_qs(target.query)
+        target = urlsplit((params.get('url') or params.get('q') or [''])[0])
+    if target.scheme not in ('http', 'https') or target.netloc not in {
+            'reddit.com', 'www.reddit.com', 'old.reddit.com', 'm.reddit.com', 'new.reddit.com'}:
+        return None
+    match = re.fullmatch(r'/r/(\w{2,32})/comments/([a-z0-9]+)(?:/[^/]*(?:/([a-z0-9]+))?)?/?',
+                         target.path, re.ASCII | re.I)
+    if not match:
+        return None
+    sub, post, comment = match.groups()
+    return f'https://www.reddit.com/r/{sub}/comments/{post}/' + (f'comment/{comment}/' if comment else '')
+
+
+def read_feed(xml, brand, now):
+    if len(xml) > LIMIT or b'<!DOCTYPE' in xml.upper():
+        raise ValueError('Invalid XML')
+    root = ET.fromstring(xml.decode('utf-8-sig'))
+    if root.tag != '{http://www.w3.org/2005/Atom}feed':
+        raise ValueError('Invalid feed')
+    for entry in root.findall('{*}entry'):
+        published = entry.findtext('{*}published') or entry.findtext('{*}updated')
+        if published:
+            event = datetime.fromisoformat(published.replace('Z', '+00:00'))
+            if event < now - timedelta(days=30) or event > now + timedelta(minutes=5):
+                continue
+        link = entry.find('{*}link')
+        if link is None:
+            continue
+        url = canonical(link.get('href', ''))
+        if not url:
+            continue
+        text = ' '.join(entry.findtext('{*}' + key, '') for key in ('title', 'content', 'summary'))
+        text = re.sub('<[^>]*>', ' ', html.unescape(text)).lower()
+        if brand == 'DELLA':
+            if not re.search(r'\bdella(?:home)?\b', text):
+                continue
+            if not re.search(r'\bdella\s*home\b|mini[ -]?split|heat pump|air condition|\b(ac|btu|hvac)\b|ductless', text) and not re.search(
+                    r'/r/(hvac(advice|people)?|diyheatpumps|heatpumps|minisplits)/', url, re.I):
+                continue
+        elif not re.search(r'\bbelleze\b', text):
+            continue
+        topic = next((label for label, expr in TOPICS.items() if re.search(expr, text)), '品牌讨论')
+        # Google timestamps are not guaranteed to be the original Reddit posting dates.
+        yield dict(brand=brand, url=url, topic=topic, discovered=now.isoformat(timespec='seconds'))
+
+
+def key(row):
+    parts = row['url'].rstrip('/').split('/')
+    return (row['brand'], parts[-2], parts[-1].lower())
+
+
+def build(now, history, previous, fetch):
+    cutoff = (now - timedelta(days=30)).isoformat()
+    reviewed = {key(item) for item in history}
+    current = {key(item): item for item in previous.get('rows', [])
+               if item['discovered'] >= cutoff and key(item) not in reviewed}
+    for brand in BRANDS:
+        try:
+            matches = list(read_feed(fetch(brand), brand, now))
+        except Exception as error:
+            # Never propagate a private feed address to public logs.
+            sys.exit(f'{brand} feed failed ({type(error).__name__}). Keeping the prior snapshot.')
+        for item in matches:
+            if key(item) not in reviewed:
+                current.setdefault(key(item), item)
+    return dict(checked=now.isoformat(timespec='seconds'), rows=list(current.values())[-2500:])
+
+
+if __name__ == '__main__':
+    prior = Path('previous.json')
+    snapshot = build(datetime.now(timezone.utc), json.loads(Path('monitor/history.json').read_text(encoding='utf-8')),
+                     json.loads(prior.read_text(encoding='utf-8')) if prior.exists() else {}, download)
+    Path('feed.json').write_text(json.dumps(snapshot, ensure_ascii=False) + '\n', encoding='utf-8')
+    print('Both feeds checked. Active discovery links:', len(snapshot['rows']))
