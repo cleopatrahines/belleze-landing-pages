@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import unittest
-from refresh import build, canonical
+from refresh import build, canonical, resolve_titles
 
 
 def feed(term, link='https://reddit.com/r/help/comments/abc/sample/def/'):
@@ -10,6 +10,19 @@ def feed(term, link='https://reddit.com/r/help/comments/abc/sample/def/'):
 
 
 class TestSnapshot(unittest.TestCase):
+    def test_title_for_entire_thread(self):
+        root = 'https://www.reddit.com/r/DIY/comments/abc/'
+        snapshot = {'rows': [{'url': root}, {'url': root+'comment/xyz/'}]}
+        calls = []
+        def lookup(url):
+            calls.append(url)
+            return 'Original title'
+        resolve_titles(snapshot, [], lookup)
+        self.assertEqual(calls, [root])
+        self.assertEqual([r['title'] for r in snapshot['rows']], ['Original title']*2)
+        resolve_titles(snapshot, [], lookup)
+        self.assertEqual(calls, [root])
+
     def test_links_only_and_no_refresh_of_discovery_time(self):
         now = datetime.now(timezone.utc)
         payload = feed('DELLA mini split warranty private-text')

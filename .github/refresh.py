@@ -4,10 +4,11 @@ import json
 import os
 import re
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
-from urllib.request import HTTPRedirectHandler, build_opener
+from urllib.parse import parse_qs, urlsplit, urlencode
+from urllib.request import HTTPRedirectHandler, build_opener, Request
 from xml.etree import ElementTree as ET
 
 BRANDS = ('DELLA', 'BELLEZE')
@@ -88,6 +89,35 @@ def key(row):
     return (row['brand'], parts[-2], parts[-1].lower())
 
 
+def resolve_titles(snapshot, history, lookup=None):
+    """Use Reddit's official embed title, once per thread. Do not publish feed excerpts."""
+    def fetch_title(link):
+        request = Request('https://www.reddit.com/oembed?' + urlencode({'url': link}),
+                          headers={'User-Agent': 'BellezeLandingPages/1.0 (Reddit Embed Preview; https://cleopatrahines.github.io/belleze-landing-pages/)'})
+        with build_opener(NoRedirects).open(request, timeout=10) as response:
+            return html.unescape(json.load(response)['title']).strip()[:350]
+
+    def parent(row):
+        return row['url'].split('/comment/')[0].rstrip('/')+'/'
+
+    known = {parent(row):row['title'] for row in snapshot['rows'] + history if row.get('title')}
+    attempts = 0
+    for row in reversed(snapshot['rows']):
+        link = parent(row)
+        if link not in known and attempts < 12 and canonical(link) == link:
+            if attempts and not lookup:
+                time.sleep(1)
+            attempts += 1
+            try:
+                known[link] = (lookup or fetch_title)(link)
+            except Exception as error:
+                known[link] = ''
+                if getattr(error, 'code', None) in (401, 403, 429):
+                    attempts = 12
+        if known.get(link):
+            row['title'] = known[link]
+
+
 def build(now, history, previous, fetch):
     cutoff = (now - timedelta(days=365)).isoformat()
     reviewed = {key(item) for item in history}
@@ -107,7 +137,9 @@ def build(now, history, previous, fetch):
 
 if __name__ == '__main__':
     prior = Path('previous.json')
-    snapshot = build(datetime.now(timezone.utc), json.loads(Path('monitor/history.json').read_text(encoding='utf-8')),
+    history = json.loads(Path('monitor/history.json').read_text(encoding='utf-8'))
+    snapshot = build(datetime.now(timezone.utc), history,
                      json.loads(prior.read_text(encoding='utf-8')) if prior.exists() else {}, download)
+    resolve_titles(snapshot, history)
     Path('feed.json').write_text(json.dumps(snapshot, ensure_ascii=False) + '\n', encoding='utf-8')
     print('Both feeds checked. Active discovery links:', len(snapshot['rows']))

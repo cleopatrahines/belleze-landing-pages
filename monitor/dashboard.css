@@ -323,3 +323,32 @@ footer a {flex-shrink:0}
   .indexed-rows td[colspan] {width:100%;padding:10px !important}
   .indexed-rows td[colspan] div {flex-wrap:wrap}
 }
+
+.comment-context {display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;color:var(--text-muted);margin-top:4px}
+.discussion {margin-top:12px;color:var(--text-secondary);font-size:14px;max-width:100%}
+.discussion-head {display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:12px 0;font-size:13px}
+.discussion-head strong {color:var(--text-primary)}
+.discussion-head a {text-decoration:underline;text-underline-offset:3px}
+.source-body {white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text-primary);line-height:1.65;max-width:92ch}
+.embed-slot {position:relative;max-width:640px;width:100%;margin:6px 0}
+.embed-slot iframe {display:block;width:100%;border:none;border-radius:8px;color-scheme:dark}
+.embed-status {display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;padding:12px;background:var(--bg-card);border-radius:6px}
+.indexed-reply {padding:4px 0 12px;border-top:1px solid var(--border)}
+.reply {padding:4px 12px 12px;border-left:2px solid var(--accent);margin:8px 0;background:var(--bg-secondary)}
+.reply .discussion-head {margin:5px 0}
+.indexed-rows td[colspan] h4 {overflow-wrap:anywhere;white-space:normal}
+.thread-toggle strong {text-align:left;overflow-wrap:anywhere}
+.indexed-rows {table-layout:fixed}
+.indexed-rows th:nth-child(1) {width:122px}
+.indexed-rows th:nth-child(2) {width:68px}
+.indexed-rows th:nth-child(3) {width:107px}
+.indexed-rows th:nth-child(4) {width:96px}
+.indexed-rows th:nth-child(5) {width:155px}
+.indexed-rows th:nth-child(7) {width:120px}
+.indexed-rows th:nth-child(8) {width:82px}
+.indexed-rows td {overflow-wrap:anywhere}
+@media(min-width:761px){.indexed-rows {min-width:1030px}.indexed-rows td:nth-child(6){white-space:normal!important}}
+@media(max-width:760px){.indexed-rows td[colspan]{min-width:0}.embed-slot {min-width:0}.discussion {max-width:100%}.reply {padding-inline:6px}}
+
+.preview-next {display:block;min-height:140px;color:var(--accent)}
+#current-reply {scroll-margin-top:18px}
