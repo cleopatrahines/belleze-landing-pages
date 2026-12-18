@@ -19,7 +19,8 @@ class TestSnapshot(unittest.TestCase):
         self.assertEqual(data['rows'][0]['url'], 'https://www.reddit.com/r/help/comments/abc/comment/def/')
         later = build(now + timedelta(days=2), [], data, lambda _: payload)
         self.assertEqual(later['rows'], data['rows'])
-        empty = build(now + timedelta(days=31), [], data, lambda _: feed('no brand'))
+        self.assertEqual(build(now + timedelta(days=91), [], data, lambda _: feed('no brand'))['rows'], data['rows'])
+        empty = build(now + timedelta(days=366), [], data, lambda _: feed('no brand'))
         self.assertFalse(empty['rows'])
 
     def test_history_and_public_boundary(self):

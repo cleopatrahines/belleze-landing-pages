@@ -89,7 +89,7 @@ def key(row):
 
 
 def build(now, history, previous, fetch):
-    cutoff = (now - timedelta(days=30)).isoformat()
+    cutoff = (now - timedelta(days=365)).isoformat()
     reviewed = {key(item) for item in history}
     current = {key(item): item for item in previous.get('rows', [])
                if item['discovered'] >= cutoff and key(item) not in reviewed}

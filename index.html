@@ -1,56 +1,44 @@
 <!doctype html>
-<html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="referrer" content="no-referrer">
-  <meta name="robots" content="noindex,nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self' https://raw.githubusercontent.com; base-uri 'none'; object-src 'none'">
-  <title>Reddit 品牌监控 · Belleze Landing Pages</title>
-  <link rel="stylesheet" href="./monitor/site.css">
-  <script defer src="./monitor/site.js?v=2"></script>
-</head>
-<body>
-  <main>
-    <header class="line">
-      <div>
-        <h1>Reddit 品牌监控</h1>
-        <div id="health" role="status">正在加载公开索引…</div>
-      </div>
-      <div class="controls">
-        <select aria-label="时间范围" id="days"><option value="30">近 30 天</option><option value="7">近 7 天</option><option value="1">近 24 小时</option></select>
-        <button id="reload">刷新</button>
-      </div>
-    </header>
-    <noscript>请启用 JavaScript 查看公开讨论。</noscript>
-    <section aria-label="品牌概览" id="totals"></section>
-    <section class="panel" aria-label="讨论列表">
-      <div class="line toolbar">
-        <div id="types" role="group" aria-label="类型" class="controls">
-          <button data-type="all" aria-pressed="true">全部</button>
-          <button data-type="post" aria-pressed="false">帖子</button>
-          <button data-type="comment" aria-pressed="false">评论</button>
-        </div>
-        <div class="controls refine">
-          <select id="topic" aria-label="话题"><option value="">全部话题</option></select>
-          <input type="search" id="search" placeholder="搜索主题或社区" aria-label="搜索主题或社区">
-        </div>
-      </div>
-      <div id="rows" aria-live="polite"></div>
-      <footer class="line">
-        <span id="range"></span>
-        <div class="controls"><button id="prev" aria-label="上一页" disabled>上一页</button><button id="next" aria-label="下一页" disabled>下一页</button></div>
-      </footer>
-    </section>
-    <details>
-      <summary>数据范围与更新时间</summary>
-      <p>历史回查截至 2026 年 12 月 18 日，按原帖或评论的发布时间筛选。标有「快讯」的新增链接按 Google 快讯首次发现时间筛选，可能来自较早的讨论。所有时间均为新加坡时间。</p>
-      <p>后台计划每 30 分钟检查两个 Google 快讯，页面每 10 分钟读取一次公开结果。搜索与快讯均可能漏收或延迟。0 条表示在当前范围内未找到相关记录。主题为中文归纳，具体内容及后续变动请打开 Reddit 原文查看。</p>
-    </details>
-    <section class="pages" lang="en" id="pages">
-      <h2>Belleze Landing Pages</h2>
-      <a href="2-Piece%20vs%203-Piece%20vs%204-Piece%20Modular%20Sideboard/2-Piece%20vs%203-Piece%20vs%204-Piece%20Modular%20Sideboard.html">2-Piece vs 3-Piece vs 4-Piece Modular Sideboard</a>
-    </section>
-  </main>
-</body>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Belleze Landing Pages</title>
+    <style>
+      body {
+        margin: 0;
+        background: #ffffff;
+        color: #001a5c;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+
+      main {
+        width: min(100% - 48px, 760px);
+        margin: 56px auto;
+      }
+
+      h1 {
+        margin: 0 0 24px;
+        font-size: 42px;
+        line-height: 1.15;
+      }
+
+      a {
+        color: #4f7cff;
+        font-size: 24px;
+        line-height: 1.6;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Belleze Landing Pages</h1>
+      <p>
+        <a href="monitor/index.html?days=365">DELLA &amp; BELLEZE Reddit Monitor</a>
+      </p>
+      <p>
+        <a href="2-Piece%20vs%203-Piece%20vs%204-Piece%20Modular%20Sideboard/2-Piece%20vs%203-Piece%20vs%204-Piece%20Modular%20Sideboard.html">2-Piece vs 3-Piece vs 4-Piece Modular Sideboard</a>
+      </p>
+    </main>
+  </body>
 </html>

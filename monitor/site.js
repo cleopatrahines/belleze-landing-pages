@@ -4,7 +4,7 @@ const el = id => document.getElementById(id)
 const remote = 'https://raw.githubusercontent.com/cleopatrahines/belleze-landing-pages/monitor-data/feed.json'
 const alternateHistory = 'https://raw.githubusercontent.com/cleopatrahines/belleze-landing-pages/main/monitor/history.json'
 const dateFormat = new Intl.DateTimeFormat('zh-CN', {
-  month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
   hourCycle: 'h23', timeZone: 'Asia/Singapore'
 })
 const labels = {all: '全部', post: '帖子', comment: '评论'}
@@ -102,7 +102,22 @@ function render() {
     const message = !forBrand(brand).length
       ? (brand === 'all' ? '' : brand + ' · ') + '所选时段未检索到相关记录，不代表没有讨论。'
       : '没有符合筛选条件的记录，请调整类型、话题或搜索词。'
-    el('rows').append(node('div', message, 'empty'))
+    const empty = node('div', message, 'empty')
+    if (!forBrand(brand).length && el('days').value !== '365') {
+      const count = [...new Map([...discoveries, ...historyRows].filter(r => r && r.time <= now &&
+        r.time >= now - 365 * 86400000 && (brand === 'all' || r.brand === brand)).map(r => [r.key, r])).values()].length
+      if (count) {
+        const more = node('button', '查看近一年 ' + count + ' 条')
+        more.onclick = () => {
+          el('days').value = '365'
+          type = 'all'
+          el('topic').value = el('search').value = ''
+          el('days').onchange()
+        }
+        empty.append(more)
+      }
+    }
+    el('rows').append(empty)
   }
   el('range').textContent = (matches.length ? (offset + 1) + '–' + (offset + slice.length) + ' / ' : '') +
     matches.length + ' 条 · ' + new Set(matches.map(r => r.thread)).size + ' 个讨论串'
@@ -111,7 +126,19 @@ function render() {
 }
 
 function reset() { page = 0; render() }
-el('days').onchange = el('topic').onchange = el('search').oninput = reset
+const presets = new Set(['1','7','30','90','365'])
+function readRange() {
+  const value = new URLSearchParams(location.search).get('days')
+  el('days').value = presets.has(value) ? value : '30'
+}
+readRange()
+el('days').onchange = () => {
+  const url = new URL(location.href)
+  url.searchParams.set('days', el('days').value)
+  window.history.replaceState(null, '', url)
+  reset()
+}
+el('topic').onchange = el('search').oninput = reset
 for (const btn of el('types').children) btn.onclick = () => { type = btn.dataset.type; reset() }
 function turn(step) {
   page += step
@@ -132,7 +159,7 @@ async function read(url) {
 async function historyIndex() {
   let records
   try {
-    records = await read('./monitor/history.json')
+    records = await read('./history.json')
   } catch {
     records = await read(alternateHistory)
   }

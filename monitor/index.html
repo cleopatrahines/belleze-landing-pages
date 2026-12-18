@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self' https://raw.githubusercontent.com; base-uri 'none'; object-src 'none'">
+  <title>Reddit 品牌监控 · Belleze Landing Pages</title>
+  <link rel="stylesheet" href="./site.css?v=3">
+  <script defer src="./site.js?v=3"></script>
+</head>
+<body>
+  <div class="mast"><div class="line"><div class="logo"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="13" cy="13" r="11"/><circle cx="13" cy="13" r="6"/><path d="M13 13 23 3"/><circle cx="13" cy="13" r="2" fill="currentColor"/></svg> Reddit 品牌监控</div><a href="../">返回目录</a></div></div>
+  <main>
+    <header class="line">
+      <div>
+        <h1>品牌讨论</h1>
+        <div id="health" role="status">正在加载公开索引…</div>
+      </div>
+      <div class="controls">
+        <select aria-label="时间范围" id="days"><option value="1">近 24 小时</option><option value="7">近 7 天</option><option value="30" selected>近 30 天</option><option value="90">近 90 天</option><option value="365">近一年</option></select>
+        <button id="reload">刷新</button>
+      </div>
+    </header>
+    <noscript>请启用 JavaScript 查看公开讨论。</noscript>
+    <section aria-label="品牌概览" id="totals"></section>
+    <section class="panel" aria-label="讨论列表">
+      <div class="line toolbar">
+        <div id="types" role="group" aria-label="类型" class="controls">
+          <button data-type="all" aria-pressed="true">全部</button>
+          <button data-type="post" aria-pressed="false">帖子</button>
+          <button data-type="comment" aria-pressed="false">评论</button>
+        </div>
+        <div class="controls refine">
+          <select id="topic" aria-label="话题"><option value="">全部话题</option></select>
+          <input type="search" id="search" placeholder="搜索主题或社区" aria-label="搜索主题或社区">
+        </div>
+      </div>
+      <div id="rows" aria-live="polite"></div>
+      <footer class="line">
+        <span id="range"></span>
+        <div class="controls"><button id="prev" aria-label="上一页" disabled>上一页</button><button id="next" aria-label="下一页" disabled>下一页</button></div>
+      </footer>
+    </section>
+    <details>
+      <summary>数据范围与更新时间</summary>
+      <p>近一年为滚动 365 天。历史回查截至 2026 年 12 月 18 日，按原帖或评论的发布时间筛选。标有「快讯」的新增链接按 Google 快讯首次发现时间筛选，可能来自较早的讨论。所有时间均为新加坡时间。</p>
+      <p>后台计划每 30 分钟检查两个 Google 快讯，页面每 10 分钟读取一次公开结果。搜索与快讯均可能漏收或延迟。已排除同名、无关语种及无法核实的结果。0 条表示在当前范围内未找到相关记录。主题为中文归纳，具体内容及后续变动请打开 Reddit 原文查看。</p>
+    </details>
+
+  </main>
+</body>
+</html>
