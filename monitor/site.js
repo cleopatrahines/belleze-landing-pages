@@ -2,6 +2,7 @@
 
 const el = id => document.getElementById(id)
 const remote = 'https://raw.githubusercontent.com/cleopatrahines/belleze-landing-pages/monitor-data/feed.json'
+const alternateHistory = 'https://raw.githubusercontent.com/cleopatrahines/belleze-landing-pages/main/monitor/history.json'
 const dateFormat = new Intl.DateTimeFormat('zh-CN', {
   month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
   hourCycle: 'h23', timeZone: 'Asia/Singapore'
@@ -65,6 +66,12 @@ function makeRow(row) {
 }
 
 function render() {
+  if (!historyRows.length && !discoveries.length) {
+    el('totals').replaceChildren()
+    el('rows').replaceChildren(node('div', '历史索引暂不可用，请稍后刷新。', 'empty'))
+    el('range').textContent = '数据未加载'
+    return
+  }
   const now = Date.now()
   const start = now - Number(el('days').value) * 86400000
   const unique = new Map()
@@ -122,6 +129,17 @@ async function read(url) {
   return response.json()
 }
 
+async function historyIndex() {
+  let records
+  try {
+    records = await read('./monitor/history.json')
+  } catch {
+    records = await read(alternateHistory)
+  }
+  if (!Array.isArray(records) || !records.length) throw Error('Missing review data')
+  return records.map(parse).filter(Boolean)
+}
+
 function showData() {
   const selected = el('topic').value
   const topics = [...new Set([...historyRows, ...discoveries].filter(Boolean).map(x => x.topic))]
@@ -142,16 +160,17 @@ async function update() {
     checked = Date.parse(data.checked)
   }).catch(() => errors.push('快讯更新暂不可用'))
   try {
-    historyRows = (await read('./monitor/history.json')).map(parse)
+    historyRows = await historyIndex()
     showData()
-  } catch { errors.push('历史索引加载失败') }
+  } catch {
+    errors.push(historyRows.length ? '历史更新失败，保留上次结果' : '历史索引加载失败')
+  }
   await pending
   showData()
   if (checked && Date.now() - checked > 3 * 3600000) errors.push('更新延迟')
   status.className = errors.length ? 'warn' : ''
   status.textContent = [...errors, checked && '快讯检查 ' + dateFormat.format(checked) + '（新加坡）',
     '计划每 30 分钟更新'].filter(Boolean).join(' · ')
-  if (!historyRows.length && !checked && errors.length) el('rows').replaceChildren(node('div','数据暂不可用，请稍后刷新。','empty'))
   el('reload').disabled = false
 }
 
