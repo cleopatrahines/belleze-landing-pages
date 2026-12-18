@@ -18,7 +18,7 @@ class TestSnapshot(unittest.TestCase):
         self.assertEqual(len(first['rows']), 1)
         tags = first['rows'][0]['tags']
         self.assertIn('BELLEZE Jagger', tags)
-        self.assertIn('modular fireplace TV wall unit', tags)
+        self.assertIn('entertainment center with fireplace', tags)
         self.assertIn('Nathan James', tags)
         self.assertNotIn('private-text', str(first))
         later = build(now + timedelta(days=1), [], first, lambda _: feed('Belleze vs Mopio'))

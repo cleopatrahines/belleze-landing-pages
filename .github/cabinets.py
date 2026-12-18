@@ -8,7 +8,7 @@ CATALOG = json.loads(Path(__file__).with_name('belleze.json').read_text(encoding
 
 def normalize(text):
     words = re.sub(r'[^a-z0-9]+', ' ', text.lower())
-    words = re.sub(r'\b(center|sideboard|cabinet|unit|stand|bookcase|system|piece)s\b', r'\1', words)
+    words = re.sub(r'\b(center|sideboard|cabinet|unit|stand|console|bookcase|system|piece)s\b', r'\1', words)
     return ' ' + words.strip() + ' '
 
 
@@ -17,12 +17,14 @@ def cabinet_tags(text):
     tags = []
     if 'belleze.com' in text.lower():
         tags.append('belleze.com')
-    for label in [*CATALOG['series'], 'BELLEZE Product Studio']:
+    for label in CATALOG['series']:
         if normalize(label.removeprefix('BELLEZE ')) in words:
             tags.append(label)
     for label, domain in CATALOG['competitors'].items():
         if normalize(label) in words or normalize(domain) in words:
             tags.append(label)
     for section in CATALOG['categories'].values():
-        tags.extend(term for term in section if normalize(term) in words)
+        for term in section:
+            if any(normalize(alias) in words for alias in [term, *CATALOG['aliases'].get(term, [])]):
+                tags.append(term)
     return tags

@@ -10,42 +10,23 @@
     "POVISON": "povison.com"
   },
   "categories": {
-    "模块化娱乐墙与壁炉电视柜": {
-      "modular entertainment center": "modular-entertainment-centers",
-      "modular fireplace TV wall unit": "",
-      "modular TV wall unit": "",
-      "entertainment center with fireplace": "entertainment-centers-with-fireplace",
+    "电视柜与娱乐墙": {
+      "TV stand": "tv-stands",
+      "TV stand with fireplace": "fireplace-tv-stands",
       "fireplace TV stand": "fireplace-tv-stands",
-      "entertainment wall unit": "entertainment-wall-units",
-      "entertainment center with bookshelves": "entertainment-centers-with-bookshelves",
-      "media wall": "",
-      "media console": "",
-      "entertainment center": "",
-      "TV stand": "tv-stands"
+      "TV console with fireplace": "fireplace-tv-stands",
+      "modular entertainment center": "modular-entertainment-centers",
+      "entertainment center with fireplace": "entertainment-centers-with-fireplace"
     },
-    "模块化餐边柜": {
-      "modular sideboard": "modular-sideboards",
-      "2-piece modular sideboard": "2-piece-modular-sideboards",
-      "3-piece modular sideboard": "3-piece-modular-sideboards",
-      "4-piece modular sideboard": "4-piece-modular-sideboards",
-      "sideboard for small spaces": "sideboards-for-small-spaces",
-      "sideboard for long walls": "sideboards-for-long-walls",
-      "dining room modular sideboard": "dining-room-modular-sideboards",
-      "living room modular sideboard": "living-room-modular-sideboards",
-      "entryway modular sideboard": "entryway-modular-sideboards",
-      "arched door sideboard": "arched-door-sideboards",
-      "sideboard with glass doors": "sideboards-with-glass-doors",
-      "fluted cabinet": "",
-      "buffet cabinet": "",
+    "餐边柜": {
+      "buffet cabinet": "sideboards",
+      "sideboard cabinet": "modular-sideboards",
       "sideboard": "sideboards"
     },
-    "模块化收纳系统与书柜": {
-      "modular storage cabinet system": "",
-      "modular cabinet": "modular-cabinets",
-      "storage cabinet": "",
-      "bookcase with doors": "bookcases-with-doors",
-      "arched bookcase": "arched-bookcases",
-      "bookcase": ""
+    "玄关柜、收纳柜与书柜": {
+      "entryway cabinet": "entryway-modular-sideboards",
+      "modular cabinets": "modular-cabinets",
+      "bookcase with doors": "bookcases-with-doors"
     },
     "组装与售后": {
       "assembly": "",
@@ -56,5 +37,28 @@
       "customer support": "",
       "warranty": ""
     }
+  },
+  "aliases": {
+    "TV stand with fireplace": [
+      "TV fireplace stand"
+    ],
+    "TV console with fireplace": [
+      "fireplace TV console"
+    ],
+    "entertainment center with fireplace": [
+      "fireplace entertainment center",
+      "fireplace TV wall unit",
+      "entertainment center fireplace"
+    ],
+    "modular cabinets": [
+      "modular storage cabinets"
+    ],
+    "bookcase with doors": [
+      "bookshelf with doors"
+    ],
+    "entryway cabinet": [
+      "entry way cabinet",
+      "entryway storage cabinet"
+    ]
   }
 }
