@@ -10,6 +10,21 @@ def feed(term, link='https://reddit.com/r/help/comments/abc/sample/def/'):
 
 
 class TestSnapshot(unittest.TestCase):
+    def test_cabinet_labels_do_not_publish_excerpts_or_count_competitor_only_discussions(self):
+        now = datetime.now(timezone.utc)
+        terms = 'Jagger modular fireplace TV wall units vs nathanjames.com private-text'
+        self.assertEqual(build(now, [], {}, lambda _: feed(terms))['rows'], [])
+        first = build(now, [], {}, lambda _: feed('Belleze ' + terms))
+        self.assertEqual(len(first['rows']), 1)
+        tags = first['rows'][0]['tags']
+        self.assertIn('BELLEZE Jagger', tags)
+        self.assertIn('modular fireplace TV wall unit', tags)
+        self.assertIn('Nathan James', tags)
+        self.assertNotIn('private-text', str(first))
+        later = build(now + timedelta(days=1), [], first, lambda _: feed('Belleze vs Mopio'))
+        self.assertIn('Mopio', later['rows'][0]['tags'])
+        self.assertEqual(later['rows'][0]['discovered'], first['rows'][0]['discovered'])
+
     def test_unmatched_reply_in_known_thread_is_context_only(self):
         now = datetime.now(timezone.utc)
         history = [{'url':'https://www.reddit.com/r/help/comments/abc/','brand':'DELLA'}]

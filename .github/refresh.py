@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit, urlencode
 from urllib.request import HTTPRedirectHandler, build_opener, Request
 from xml.etree import ElementTree as ET
+from cabinets import cabinet_tags
 
 BRANDS = ('DELLA', 'BELLEZE')
 LIMIT = 2 * 1024 * 1024
@@ -83,7 +84,12 @@ def read_feed(xml, brand, now, links=None):
             continue
         topic = next((label for label, expr in TOPICS.items() if re.search(expr, text)), '品牌讨论')
         # Google timestamps are not guaranteed to be the original Reddit posting dates.
-        yield dict(brand=brand, url=url, topic=topic, discovered=now.isoformat(timespec='seconds'))
+        row = dict(brand=brand, url=url, topic=topic, discovered=now.isoformat(timespec='seconds'))
+        if brand == 'BELLEZE':
+            tags = cabinet_tags(text)
+            if tags:
+                row['tags'] = tags
+        yield row
 
 
 def key(row):
@@ -134,7 +140,9 @@ def build(now, history, previous, fetch):
             sys.exit(f'{brand} feed failed ({type(error).__name__}). Keeping the prior snapshot.')
         for item in matches:
             if key(item) not in reviewed:
-                current.setdefault(key(item), item)
+                saved = current.setdefault(key(item), item)
+                if item.get('tags'):
+                    saved['tags'] = list(dict.fromkeys(saved.get('tags', []) + item['tags']))
     # Extra permalinks from an existing discussion provide context only.
     # A reply is not a brand mention merely because it belongs to the same thread.
     rows = list(current.values())[-2500:]

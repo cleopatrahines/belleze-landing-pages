@@ -1,0 +1,60 @@
+{
+  "series": {
+    "BELLEZE Jagger": "jagger",
+    "BELLEZE Westmont": "westmont",
+    "BELLEZE Bijou": "bijou-collection"
+  },
+  "competitors": {
+    "Mopio": "mopio.com",
+    "Nathan James": "nathanjames.com",
+    "POVISON": "povison.com"
+  },
+  "categories": {
+    "模块化娱乐墙与壁炉电视柜": {
+      "modular entertainment center": "modular-entertainment-centers",
+      "modular fireplace TV wall unit": "",
+      "modular TV wall unit": "",
+      "entertainment center with fireplace": "entertainment-centers-with-fireplace",
+      "fireplace TV stand": "fireplace-tv-stands",
+      "entertainment wall unit": "entertainment-wall-units",
+      "entertainment center with bookshelves": "entertainment-centers-with-bookshelves",
+      "media wall": "",
+      "media console": "",
+      "entertainment center": "",
+      "TV stand": "tv-stands"
+    },
+    "模块化餐边柜": {
+      "modular sideboard": "modular-sideboards",
+      "2-piece modular sideboard": "2-piece-modular-sideboards",
+      "3-piece modular sideboard": "3-piece-modular-sideboards",
+      "4-piece modular sideboard": "4-piece-modular-sideboards",
+      "sideboard for small spaces": "sideboards-for-small-spaces",
+      "sideboard for long walls": "sideboards-for-long-walls",
+      "dining room modular sideboard": "dining-room-modular-sideboards",
+      "living room modular sideboard": "living-room-modular-sideboards",
+      "entryway modular sideboard": "entryway-modular-sideboards",
+      "arched door sideboard": "arched-door-sideboards",
+      "sideboard with glass doors": "sideboards-with-glass-doors",
+      "fluted cabinet": "",
+      "buffet cabinet": "",
+      "sideboard": "sideboards"
+    },
+    "模块化收纳系统与书柜": {
+      "modular storage cabinet system": "",
+      "modular cabinet": "modular-cabinets",
+      "storage cabinet": "",
+      "bookcase with doors": "bookcases-with-doors",
+      "arched bookcase": "arched-bookcases",
+      "bookcase": ""
+    },
+    "组装与售后": {
+      "assembly": "",
+      "missing parts": "",
+      "replacement parts": "",
+      "damaged delivery": "",
+      "return policy": "",
+      "customer support": "",
+      "warranty": ""
+    }
+  }
+}

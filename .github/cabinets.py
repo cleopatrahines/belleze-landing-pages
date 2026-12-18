@@ -1,0 +1,28 @@
+"""Attach only known product labels to confirmed BELLEZE alerts."""
+import json
+import re
+from pathlib import Path
+
+CATALOG = json.loads(Path(__file__).with_name('belleze.json').read_text(encoding='utf-8'))
+
+
+def normalize(text):
+    words = re.sub(r'[^a-z0-9]+', ' ', text.lower())
+    words = re.sub(r'\b(center|sideboard|cabinet|unit|stand|bookcase|system|piece)s\b', r'\1', words)
+    return ' ' + words.strip() + ' '
+
+
+def cabinet_tags(text):
+    words = normalize(text)
+    tags = []
+    if 'belleze.com' in text.lower():
+        tags.append('belleze.com')
+    for label in [*CATALOG['series'], 'BELLEZE Product Studio']:
+        if normalize(label.removeprefix('BELLEZE ')) in words:
+            tags.append(label)
+    for label, domain in CATALOG['competitors'].items():
+        if normalize(label) in words or normalize(domain) in words:
+            tags.append(label)
+    for section in CATALOG['categories'].values():
+        tags.extend(term for term in section if normalize(term) in words)
+    return tags
