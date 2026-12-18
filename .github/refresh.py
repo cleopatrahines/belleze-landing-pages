@@ -80,6 +80,8 @@ def canonical(value):
     if target.scheme not in ('http', 'https') or target.netloc not in {
             'reddit.com', 'www.reddit.com', 'old.reddit.com', 'm.reddit.com', 'new.reddit.com'}:
         return None
+    if re.fullmatch(r'/comments/[a-z0-9]+/',target.path,re.ASCII):
+        return 'https://www.reddit.com' + target.path
     match = re.fullmatch(r'/r/(\w{2,32})/comments/([a-z0-9]+)(?:/[^/]*(?:/([a-z0-9]+))?)?/?',
                          target.path, re.ASCII | re.I)
     if not match:
@@ -260,7 +262,7 @@ def build(now, history, previous, fetch, sources=BRANDS, trigger='manual', *, ba
     cutoff = (now - timedelta(days=365)).isoformat()
     reviewed = {key(item) for item in history}
     current = {key(item): dict(item) for item in previous.get('rows', [])
-               if item['discovered'] >= cutoff and key(item) not in reviewed}
+               if (item['brand']=='BELLEZE' or item['discovered'] >= cutoff) and key(item) not in reviewed}
     links = set()
     stamp = now.isoformat(timespec='seconds')
     health = {}
@@ -325,7 +327,9 @@ def build(now, history, previous, fetch, sources=BRANDS, trigger='manual', *, ba
             stats['discovery'] = stamp
     # Extra permalinks from an existing discussion provide context only.
     # A reply is not a brand mention merely because it belongs to the same thread.
-    rows = list(current.values())[-2500:]
+    # Keep BELLEZE's full brand history. Other feeds retain the existing rolling window.
+    rows = [row for row in current.values() if row['brand']=='BELLEZE']
+    rows.extend([row for row in current.values() if row['brand']!='BELLEZE'][-2500:])
     context = {r['url']:r['seen'] for r in previous.get('context', [])
                if r['seen'] >= cutoff and canonical(r['url']) == r['url']}
     for link in sorted(links):

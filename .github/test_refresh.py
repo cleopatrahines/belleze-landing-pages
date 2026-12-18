@@ -248,6 +248,15 @@ class TestSnapshot(unittest.TestCase):
         broken = build(datetime.now(timezone.utc), [], {}, lambda _: b'<html/>')
         self.assertFalse(any(row['ok'] for row in broken['health'].values()))
 
+    def test_only_belleze_brand_mentions_outlive_the_annual_window(self):
+        now=datetime(2026,12,18,tzinfo=timezone.utc)
+        payload={'DELLA':feed('DELLA mini split'), 'BELLEZE':feed('BELLEZE TV stand','https://reddit.com/r/DIY/comments/b12/')}
+        first=build(now,[],{},payload.get)
+        later=build(now+timedelta(days=400),[],first,lambda _:feed('no furniture'))
+        self.assertEqual([row['brand'] for row in later['rows']],['BELLEZE'])
+        self.assertEqual(build(now+timedelta(days=401),later['rows'],later,lambda _:feed('nothing'))['rows'],[])
+        self.assertIsNone(canonical('https://www.reddit.com.invalid/comments/zm8zcs/'))
+
     def test_partial_outage_schedule_and_distinct_market(self):
         now = datetime.now(timezone.utc)
         previous = build(now, [], {}, lambda _:feed('BELLEZE cabinet'), trigger='schedule')
