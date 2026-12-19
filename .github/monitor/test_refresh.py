@@ -58,6 +58,12 @@ class Build(unittest.TestCase):
         self.assertIn('post:aaa111', ids)
         self.assertNotIn('post:bbb222', ids)
         self.assertEqual(snap['health']['BELLEZE_MARKET']['kept'], 1)
+        self.assertEqual(snap['health']['BELLEZE_MARKET']['newMarket'], 1)
+        self.assertEqual(snap['days'][NOW.date().isoformat()]['BELLEZE_MARKET']['newMarket'], 1)
+        again = refresh.build(NOW, history, snap, lambda s: xml if s == 'BELLEZE_MARKET' else feed([]))
+        self.assertEqual(again['health']['BELLEZE_MARKET']['newMarket'], 0)
+        self.assertEqual(again['health']['BELLEZE_MARKET']['duplicate'], 1)
+        self.assertEqual(again['days'][NOW.date().isoformat()]['BELLEZE_MARKET']['runs'], 2)
         self.assertTrue(ids['post:aaa111']['why'])
 
     def test_failed_source_counts_failures_and_hides_errors(self):

@@ -169,8 +169,10 @@ def build(now, history, previous, fetch, reviewed=()):
     health = {}
     for source in SOURCES:
         old = previous.get('health', {}).get(source, {})
-        record = dict(checked=stamp, ok=False, success=old.get('success'), fails=old.get('fails', 0) + 1,
-                      last_raw=old.get('last_raw'), since=old.get('since', stamp), raw=0, kept=0, dropped=0)
+        # Field names match what the dashboard's source panel reads.
+        record = dict(checked=stamp, ok=False, success=old.get('success'), discovery=old.get('discovery'),
+                      fails=old.get('fails', 0) + 1, last_raw=old.get('last_raw'), since=old.get('since', stamp),
+                      raw=0, kept=0, dropped=0, added=0, newMarket=0, duplicate=0, unrelated=0, stale=0, invalid=0)
         if source in FEED_PLAN:
             record['label'] = FEED_PLAN[source]['label']
         health[source] = record
@@ -179,17 +181,29 @@ def build(now, history, previous, fetch, reviewed=()):
         except Exception:
             # Never publish feed addresses or exception text.
             continue
-        record.update(stats, ok=True, success=stamp, fails=0)
+        record.update(stats, ok=True, success=stamp, fails=0, unrelated=stats['dropped'])
         if stats['raw']:
             record['last_raw'] = stamp
         for lead in found:
-            if lead['id'] in known:
+            if lead['id'] in known or (lead['id'] in leads and not (lead['lane'] == 'respond' != leads[lead['id']]['lane'])):
+                record['duplicate'] += 1
                 continue
-            saved = leads.setdefault(lead['id'], lead)
-            if lead['lane'] == 'respond' and saved['lane'] != 'respond':
-                leads[lead['id']] = dict(lead, title=saved.get('title'))
+            record['added' if lead['lane'] == 'respond' else 'newMarket'] += 1
+            record['discovery'] = stamp
+            leads[lead['id']] = dict(lead, title=leads.get(lead['id'], {}).get('title'))
     ordered = sorted(leads.values(), key=lambda row: row['first_seen'])
-    return dict(version=2, checked=stamp, leads=ordered[-3000:], health=health)
+    # Per-day counts for the last 28 days, as the source panel shows them.
+    days = {d: v for d, v in previous.get('days', {}).items() if d >= (now - timedelta(days=27)).date().isoformat()}
+    today = days.setdefault(stamp[:10], {})
+    for source, h in health.items():
+        c = today.setdefault(source, dict(runs=0, success=0, raw=0, added=0, newMarket=0))
+        c['runs'] += 1
+        if h['ok']:
+            c['success'] += 1
+            for k in ('raw', 'added', 'newMarket'):
+                c[k] += h[k]
+    return dict(version=2, checked=stamp, leads=ordered[-3000:], health=health, days=days,
+                automation=previous.get('automation', []))
 
 
 def resolve_titles(snapshot, lookup=None, budget=12):
@@ -226,7 +240,14 @@ if __name__ == '__main__':
         previous = {}
     history = json.loads(Path('monitor/history.json').read_text(encoding='utf-8'))
     reviewed = json.loads((HERE / 'reviewed.json').read_text(encoding='utf-8'))
-    snapshot = build(datetime.now(timezone.utc), history, previous, download, reviewed)
+    now = datetime.now(timezone.utc)
+    snapshot = build(now, history, previous, download, reviewed)
     resolve_titles(snapshot)
+    event = os.environ.get('GITHUB_EVENT_NAME', 'manual')
+    snapshot['trigger'] = event
+    if event == 'schedule':
+        run = dict(run=os.environ.get('GITHUB_RUN_ID', ''), event='schedule', checked=snapshot['checked'],
+                   read=sum(h['ok'] for h in snapshot['health'].values()), total=len(snapshot['health']))
+        snapshot['automation'] = [run, *snapshot['automation']][:12]
     Path('feed.json').write_text(json.dumps(snapshot, ensure_ascii=False) + '\n', encoding='utf-8')
     print('Sources:', {k: (v['ok'], v['raw'], v['kept']) for k, v in snapshot['health'].items()})

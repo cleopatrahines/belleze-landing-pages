@@ -5,47 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
-  <meta name="feed" content="https://raw.githubusercontent.com/cleopatrahines/belleze-landing-pages/monitor-data/feed.json">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://raw.githubusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
-  <title>Reddit 监控 · DELLA / BELLEZE</title>
-  <link rel="stylesheet" href="./app.css">
-  <script type="module" src="./app.js"></script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://raw.githubusercontent.com https://api.github.com; frame-src https://embed.reddit.com; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>Reddit 监控驾驶舱 · DELLA / BELLEZE</title>
+  <link rel="stylesheet" href="./dashboard.css?v=abbefd03be7f">
+  <script defer src="./dashboard.js?v=abbefd03be7f"></script>
 </head>
 <body>
-  <header class="bar">
-    <h1>Reddit 监控</h1>
-    <fieldset class="seg" id="brand">
-      <legend class="sr">品牌</legend>
-      <label><input type="radio" name="brand" value="DELLA" checked>DELLA</label>
-      <label><input type="radio" name="brand" value="BELLEZE">BELLEZE</label>
-    </fieldset>
-    <fieldset class="seg" id="days">
-      <legend class="sr">时间范围</legend>
-      <label><input type="radio" name="days" value="7">7 天</label>
-      <label><input type="radio" name="days" value="30" checked>30 天</label>
-      <label><input type="radio" name="days" value="90">90 天</label>
-      <label><input type="radio" name="days" value="all">全部</label>
-    </fieldset>
-    <div class="export">
-      <button type="button" id="copy">复制报告</button>
-      <button type="button" id="download">下载报告</button>
-    </div>
-  </header>
-
-  <main>
-    <p id="summary" class="summary" aria-live="polite">正在读取数据…</p>
-    <p id="alert" class="alert" role="alert" hidden></p>
-
-    <div class="tabs" role="tablist" aria-label="视图" id="tabs">
-      <button type="button" role="tab" id="tab-mentions" aria-selected="true">品牌提及 <span class="n" id="n-mentions"></span></button>
-      <button type="button" role="tab" id="tab-leads" aria-selected="false" tabindex="-1">机会 <span class="n" id="n-leads"></span></button>
-      <button type="button" role="tab" id="tab-threads" aria-selected="false" tabindex="-1">战场帖 <span class="n" id="n-threads"></span></button>
-    </div>
-    <section role="tabpanel" aria-labelledby="tab-mentions" id="panel-mentions"></section>
-    <section role="tabpanel" aria-labelledby="tab-leads" id="panel-leads" hidden></section>
-    <section role="tabpanel" aria-labelledby="tab-threads" id="panel-threads" hidden></section>
-  </main>
-
-  <div id="toast" class="toast" role="status" hidden></div>
+  <div id="root"><noscript>请启用 JavaScript 查看 Reddit 监控驾驶舱。</noscript></div>
 </body>
 </html>
