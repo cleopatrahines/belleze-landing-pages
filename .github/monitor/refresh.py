@@ -1,8 +1,7 @@
 """Read Google Alerts feeds, keep only leads with a reason, publish links, titles and reasons.
 
 Each lead records why it was kept. Leads without a brand name, a buying question, a
-complaint or a competitor are dropped and only counted. Team block rules come from the
-state API and apply before anything is stored.
+complaint or a competitor are dropped and only counted.
 """
 import html
 import json
@@ -20,7 +19,6 @@ FEED_PLAN = json.loads((HERE / 'feeds.json').read_text(encoding='utf-8'))
 SOURCES = ('DELLA', 'BELLEZE', 'DELLA_MARKET', 'BELLEZE_MARKET', *FEED_PLAN)
 LIMIT = 2 * 1024 * 1024
 MARKET_DAYS = 120
-STATE_API = os.environ.get('STATE_API', '').rstrip('/')
 
 PRODUCT = {
     'DELLA': r'\b(mini ?splits?|ductless|heat pumps?)\b',
@@ -90,7 +88,7 @@ def subreddit(url):
     return match[1].lower() if match else ''
 
 
-def classify(brand, url, text, rules):
+def classify(brand, url, text):
     """Return (lane, kind, reasons) for a kept lead, or (None, drop_reason, [])."""
     if brand == 'BELLEZE':
         hit = re.search(r'\bbelleze\b', text) and not (
@@ -99,10 +97,6 @@ def classify(brand, url, text, rules):
         hit = re.search(r'\bdella(?:home)?\b', text) and (re.search(DELLA_CONTEXT, text) or re.search(HVAC_SUBS, url, re.I))
     if hit:
         return 'respond', '品牌提及', [f'提到 {brand}']
-    if subreddit(url) in rules['subreddits']:
-        return None, 'rule', []
-    if any(phrase in text for phrase in rules['phrases']):
-        return None, 'rule', []
     if re.search(OFF_TOPIC[0], url, re.I) or re.search(OFF_TOPIC[1], text) or re.search(NOISE, text):
         return None, 'noise', []
     product = re.search(PRODUCT[brand], text)
@@ -123,10 +117,10 @@ def classify(brand, url, text, rules):
     return None, 'no_intent', []
 
 
-def read_feed(xml, source, now, rules):
+def read_feed(xml, source, now):
     """Yield kept leads and fill per-source counts."""
     brand = source.split('_')[0]
-    stats = dict(raw=0, kept=0, dropped=0, rule=0)
+    stats = dict(raw=0, kept=0, dropped=0)
     if len(xml) > LIMIT or b'<!DOCTYPE' in xml.upper():
         raise ValueError('Invalid XML')
     root = ET.fromstring(xml.decode('utf-8-sig'))
@@ -149,9 +143,9 @@ def read_feed(xml, source, now, rules):
             continue
         text = ' '.join(entry.findtext('{*}' + key, '') for key in ('title', 'content', 'summary'))
         text = ' '.join(re.sub('<[^>]*>', ' ', html.unescape(text)).lower().replace('-', ' ').split())
-        lane, kind, reasons = classify(brand, url, text, rules)
+        lane, kind, reasons = classify(brand, url, text)
         if not lane:
-            stats['rule' if kind == 'rule' else 'dropped'] += 1
+            stats['dropped'] += 1
             continue
         stats['kept'] += 1
         leads.append(dict(id=lead_id(url), url=url, brand=brand, lane=lane, kind=kind, why=reasons,
@@ -159,34 +153,12 @@ def read_feed(xml, source, now, rules):
     return leads, stats
 
 
-def fetch_rules(get=None):
-    """Team block rules. Failure means no rules, never a failed run."""
-    try:
-        if get:
-            data = get()
-        elif not STATE_API:
-            raise ValueError('No state API')
-        else:
-            with build_opener(NoRedirects).open(STATE_API + '/api/rules', timeout=10) as response:
-                data = json.load(response)
-        return dict(subreddits={r['value'].lower() for r in data if r['kind'] == 'subreddit'},
-                    phrases={r['value'].lower() for r in data if r['kind'] == 'phrase'})
-    except Exception:
-        return dict(subreddits=set(), phrases=set())
-
-
-def blocked(lead, rules):
-    title = (lead.get('title') or '').lower()
-    return lead['lane'] != 'respond' and (
-        subreddit(lead['url']) in rules['subreddits'] or any(p in title for p in rules['phrases']))
-
-
-def build(now, history, previous, fetch, rules, reviewed=()):
+def build(now, history, previous, fetch, reviewed=()):
     stamp = now.isoformat(timespec='seconds')
     known = {lead_id(row['url']) for row in history}
     cutoff = (now - timedelta(days=MARKET_DAYS)).isoformat()
     leads = {row['id']: row for row in previous.get('leads', [])
-             if (row['lane'] == 'respond' or row['first_seen'] >= cutoff) and not blocked(row, rules)}
+             if row['lane'] == 'respond' or row['first_seen'] >= cutoff}
     for entry in reviewed:
         url = canonical(entry['url'])
         if url and lead_id(url) not in leads and entry['date'] >= cutoff[:10]:
@@ -198,12 +170,12 @@ def build(now, history, previous, fetch, rules, reviewed=()):
     for source in SOURCES:
         old = previous.get('health', {}).get(source, {})
         record = dict(checked=stamp, ok=False, success=old.get('success'), fails=old.get('fails', 0) + 1,
-                      last_raw=old.get('last_raw'), since=old.get('since', stamp), raw=0, kept=0, dropped=0, rule=0)
+                      last_raw=old.get('last_raw'), since=old.get('since', stamp), raw=0, kept=0, dropped=0)
         if source in FEED_PLAN:
             record['label'] = FEED_PLAN[source]['label']
         health[source] = record
         try:
-            found, stats = read_feed(fetch(source), source, now, rules)
+            found, stats = read_feed(fetch(source), source, now)
         except Exception:
             # Never publish feed addresses or exception text.
             continue
@@ -247,31 +219,14 @@ def resolve_titles(snapshot, lookup=None, budget=12):
             row['title'] = known[link]
 
 
-def migrate(old, rules):
-    """One-off: carry version 1 leads over only if they pass today's rules on their title."""
-    leads = []
-    for row in old.get('rows', []) + old.get('market', []):
-        url = canonical(row.get('url', ''))
-        if not url or row.get('source') == 'reviewed':
-            continue
-        lane, kind, why = classify(row['brand'], url, (row.get('title') or '').lower(), rules)
-        if lane:
-            leads.append(dict(id=lead_id(url), url=url, brand=row['brand'], lane=lane, kind=kind, why=why,
-                              source=row.get('source', 'v1'), first_seen=row.get('date') or row.get('discovered'),
-                              title=row.get('title')))
-    return dict(version=2, leads=leads)
-
-
 if __name__ == '__main__':
     prior = Path('previous.json')
     previous = json.loads(prior.read_text(encoding='utf-8')) if prior.exists() else {}
     if previous.get('version') != 2:
-        previous = migrate(previous, fetch_rules())
+        previous = {}
     history = json.loads(Path('monitor/history.json').read_text(encoding='utf-8'))
     reviewed = json.loads((HERE / 'reviewed.json').read_text(encoding='utf-8'))
-    rules = fetch_rules()
-    snapshot = build(datetime.now(timezone.utc), history, previous, download, rules, reviewed)
+    snapshot = build(datetime.now(timezone.utc), history, previous, download, reviewed)
     resolve_titles(snapshot)
-    snapshot['leads'] = [row for row in snapshot['leads'] if not blocked(row, rules)]
     Path('feed.json').write_text(json.dumps(snapshot, ensure_ascii=False) + '\n', encoding='utf-8')
     print('Sources:', {k: (v['ok'], v['raw'], v['kept']) for k, v in snapshot['health'].items()})

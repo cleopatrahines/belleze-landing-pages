@@ -36,7 +36,6 @@ jobs:
           fi
       - name: Read Google Alerts
         env:
-          STATE_API: ${{ vars.STATE_API }}
           DELLA_ALERT_FEED: ${{ secrets.DELLA_ALERT_FEED }}
           BELLEZE_ALERT_FEED: ${{ secrets.BELLEZE_ALERT_FEED }}
           DELLA_MARKET_ALERT_FEED: ${{ secrets.DELLA_MARKET_ALERT_FEED }}
