@@ -119,8 +119,10 @@ function renderSummary() {
   const failing = Object.entries(health).filter(([, h]) => h.fails >= 3).map(([k]) => k)
   if (failing.length) problems.push(`${failing.length} 个订阅连续 3 次读取失败：${failing.join('、')}`)
   const brandFeed = health[app.brand]
-  if (brandFeed && (!brandFeed.last_raw || Date.now() - Date.parse(brandFeed.last_raw) > 7 * 864e5))
-    problems.push(`${app.brand} 品牌订阅 7 天没有返回任何结果，品牌提及可能漏抓，请用 Reddit Pro 对账`)
+  // Only claim a silent week once the collector has watched this feed for a week.
+  const lastSeen = brandFeed && (brandFeed.last_raw || brandFeed.since)
+  if (lastSeen && Date.now() - Date.parse(lastSeen) > 7 * 864e5)
+    problems.push(`${app.brand} 品牌订阅从 ${lastSeen.slice(0, 10)} 起没有返回任何结果，品牌提及可能漏抓，请用 Reddit Pro 对账`)
   if (API && !app.stateOk) problems.push('共享状态读不到，处理结果暂时不会同步')
   $('#alert').hidden = !problems.length
   $('#alert').textContent = problems.join('。')

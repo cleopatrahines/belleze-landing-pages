@@ -198,7 +198,7 @@ def build(now, history, previous, fetch, rules, reviewed=()):
     for source in SOURCES:
         old = previous.get('health', {}).get(source, {})
         record = dict(checked=stamp, ok=False, success=old.get('success'), fails=old.get('fails', 0) + 1,
-                      last_raw=old.get('last_raw'), raw=0, kept=0, dropped=0, rule=0)
+                      last_raw=old.get('last_raw'), since=old.get('since', stamp), raw=0, kept=0, dropped=0, rule=0)
         if source in FEED_PLAN:
             record['label'] = FEED_PLAN[source]['label']
         health[source] = record
