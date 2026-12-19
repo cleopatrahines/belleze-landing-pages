@@ -5,12 +5,92 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://raw.githubusercontent.com https://api.github.com; frame-src https://embed.reddit.com; img-src data:; base-uri 'none'; form-action 'none'">
-  <title>Reddit 监控驾驶舱 · DELLA / BELLEZE</title>
-  <link rel="stylesheet" href="./dashboard.css?v=0e686ccda59f">
-  <script defer src="./dashboard.js?v=0e686ccda59f"></script>
+  <meta name="feed" content="https://raw.githubusercontent.com/cleopatrahines/belleze-landing-pages/monitor-data/feed.json">
+  <meta name="state-api" content="https://della-belleze-monitor.cleopatrahines81.workers.dev">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://*.workers.dev; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>Reddit 监控 · DELLA / BELLEZE</title>
+  <link rel="stylesheet" href="./app.css">
+  <script type="module" src="./app.js"></script>
 </head>
 <body>
-  <div id="root"><noscript>请启用 JavaScript 查看 Reddit 监控驾驶舱。</noscript></div>
+  <header class="bar">
+    <h1>Reddit 监控</h1>
+    <fieldset class="seg" id="brand">
+      <legend class="sr">品牌</legend>
+      <label><input type="radio" name="brand" value="DELLA" checked>DELLA</label>
+      <label><input type="radio" name="brand" value="BELLEZE">BELLEZE</label>
+    </fieldset>
+    <button type="button" id="who" class="ghost">登录</button>
+  </header>
+
+  <main>
+    <p id="summary" class="summary" aria-live="polite">正在读取数据…</p>
+    <p id="alert" class="alert" role="alert" hidden></p>
+
+    <div class="tabs" role="tablist" aria-label="视图" id="tabs">
+      <button type="button" role="tab" id="tab-inbox" aria-selected="true">收件箱 <span id="n-inbox"></span></button>
+      <button type="button" role="tab" id="tab-map" aria-selected="false" tabindex="-1">战场</button>
+      <button type="button" role="tab" id="tab-week" aria-selected="false" tabindex="-1">周报</button>
+    </div>
+
+    <section role="tabpanel" aria-labelledby="tab-inbox" id="panel-inbox">
+      <fieldset class="seg small" id="filter">
+        <legend class="sr">范围</legend>
+        <label><input type="radio" name="filter" value="open" checked>待处理</label>
+        <label><input type="radio" name="filter" value="closed">已处理</label>
+        <label><input type="radio" name="filter" value="history">历史提及</label>
+      </fieldset>
+      <div id="inbox"></div>
+    </section>
+
+    <section role="tabpanel" aria-labelledby="tab-map" id="panel-map" hidden>
+      <p id="coverage" class="lead"></p>
+      <div class="scroll"><table id="threads">
+        <thead><tr><th scope="col">帖子</th><th scope="col">在谷歌排名的搜索词</th><th scope="col">发帖</th><th scope="col">谁被提到</th><th scope="col">我们</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <form id="add-thread" class="row-form">
+        <h2>添加帖子</h2>
+        <label>Reddit 链接<input name="url" type="url" required placeholder="https://www.reddit.com/r/…/comments/…"></label>
+        <label>搜索词<input name="query" required></label>
+        <label>排名<input name="position" inputmode="numeric" size="4"></label>
+        <button type="submit" data-write>添加</button>
+      </form>
+    </section>
+
+    <section role="tabpanel" aria-labelledby="tab-week" id="panel-week" hidden>
+      <div id="week"></div>
+      <form id="recall" class="row-form">
+        <h2>Reddit Pro 对账</h2>
+        <label>周<input name="week" pattern="\d{4}-W\d{2}" required size="9"></label>
+        <label>Reddit Pro 显示的品牌提及<input name="pro" type="number" min="0" required></label>
+        <output name="captured"></output>
+        <button type="submit" data-write>保存</button>
+      </form>
+    </section>
+  </main>
+
+  <dialog id="side" class="side" aria-labelledby="side-title">
+    <form method="dialog" class="side-head">
+      <h2 id="side-title"></h2>
+      <button value="close" class="ghost" aria-label="关闭">✕</button>
+    </form>
+    <div id="side-body"></div>
+  </dialog>
+
+  <dialog id="login" aria-labelledby="login-title" closedby="any">
+    <form id="login-form" method="dialog">
+      <h2 id="login-title">团队登录</h2>
+      <label>你的名字<input name="name" required maxlength="40" autocomplete="nickname"></label>
+      <label>团队口令<input name="code" type="password" required autocomplete="current-password"></label>
+      <p class="error" id="login-error" hidden></p>
+      <div class="actions">
+        <button type="button" value="cancel" class="ghost" id="login-cancel">取消</button>
+        <button type="submit" value="ok">登录</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
 </body>
 </html>

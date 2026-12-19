@@ -1,0 +1,26 @@
+{
+  "BELLEZE_SERIES": {
+    "label": "系列与竞品",
+    "query": "site:reddit.com (\"Jagger\" OR \"Westmont\" OR \"Bijou\" OR \"nathanjames.com\" OR \"mopio.com\" OR \"povison.com\") (\"cabinet\" OR \"furniture\" OR \"sideboard\" OR \"bookcase\" OR \"TV stand\" OR \"fireplace\" OR \"hutch\" OR \"console\" OR \"display\")"
+  },
+  "BELLEZE_NAMES": {
+    "label": "品牌与系列组合",
+    "query": "site:reddit.com (\"BELLEZE Furniture\" OR \"BELLEZE Jagger\" OR \"BELLEZE Westmont\" OR \"BELLEZE Bijou\" OR \"BELLEZE TV stand\" OR \"BELLEZE cabinet\" OR \"BELLEZE fireplace\")"
+  },
+  "BELLEZE_MODELS": {
+    "label": "型号与商品链接",
+    "query": "site:reddit.com (\"014-HG-42011\" OR \"014-HG-42016\" OR \"014-HG-42025\" OR \"014-HG-40021\" OR \"B0G2PTXYWY\" OR \"B0CP94TFT5\" OR \"B0BVY8M9Z9\" OR \"B08PK9TB9C\" OR \"B08H59231X\" OR \"B0BDLK6R6F\")"
+  },
+  "BELLEZE_RIVALS": {
+    "label": "柜类竞品",
+    "query": "site:reddit.com (\"Walker Edison\" OR \"Sauder\" OR \"Ameriwood Home\" OR \"VASAGLE\") (\"TV stand\" OR \"cabinet\" OR \"bookcase\" OR \"credenza\" OR \"sideboard\" OR \"console\" OR \"entertainment center\" OR \"bookshelf\")"
+  },
+  "BELLEZE_MEDIA_BUY": {
+    "label": "影音柜选购",
+    "query": "site:reddit.com (\"modular entertainment center\" OR \"fireplace TV stand\" OR \"media console\" OR \"TV stand with fireplace\") (\"best\" OR \"recommendations\" OR \"looking for\" OR \"budget\" OR \"reviews\" OR \"where to buy\")"
+  },
+  "BELLEZE_SPACE_BUY": {
+    "label": "定制替代与长墙收纳",
+    "query": "site:reddit.com (\"built in cabinets\" OR \"built ins\" OR \"IKEA Besta\" OR \"sideboard\" OR \"credenza\") (\"affordable\" OR \"alternatives\" OR \"alternative\" OR \"long wall\" OR \"recommendations\" OR \"looking for\")"
+  }
+}
