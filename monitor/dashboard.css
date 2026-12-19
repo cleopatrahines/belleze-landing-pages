@@ -705,3 +705,4 @@ details[open]::details-content { height: auto }
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important }
 }
 @media (min-width: 851px) { .toolbar + div > h1, .toolbar + div > div:first-child:not(.card) { padding-right: 270px } }
+.status-page + div { margin-top: 18px }
