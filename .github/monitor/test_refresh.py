@@ -1,4 +1,5 @@
 import json
+import re
 import sys
 import unittest
 from datetime import datetime, timezone
@@ -95,6 +96,31 @@ class Classify(unittest.TestCase):
 
 
 class Build(unittest.TestCase):
+    def test_workflow_covers_every_registered_source_and_scene(self):
+        folder=Path(refresh.__file__).parent
+        workflow=folder/'monitor.yml'
+        if not workflow.is_file():
+            workflow=folder.parent/'workflows'/'monitor.yml'
+        lines=workflow.read_text(encoding='utf-8').splitlines()
+        mapped=[line.strip() for line in lines if '_ALERT_FEED:' in line]
+        expected=[key+'_ALERT_FEED: ${{ secrets.'+key+'_ALERT_FEED }}' for key in refresh.SOURCES]
+        self.assertCountEqual(mapped,expected)
+        self.assertEqual(len(set(refresh.SOURCES)),32)
+        self.assertEqual(sum(key.startswith('DELLA') for key in refresh.SOURCES),7)
+        queries=[rule['query'] for rule in refresh.FEED_PLAN.values()]
+        self.assertEqual(len(queries),len(set(queries)))
+        self.assertTrue(all(q.startswith('site:reddit.com ') and 'http' not in q for q in queries))
+        health={k:dict(ok=True) for k in refresh.SOURCES}
+        for brand,groups in refresh.SCENES.items():
+            phrases={t.lower() for k,v in refresh.FEED_PLAN.items() if k.startswith(brand+'_')
+                     for t in re.findall(r'"([^"]+)"',v['query'])}
+            terms={t.lower() for g in groups.values() for t in g}
+            self.assertEqual(terms-phrases,set())
+            self.assertEqual(refresh.scene_coverage(health)[brand]['covered'],len(terms))
+        health['DELLA_ROOM_AC']['ok']=False
+        self.assertLess(refresh.scene_coverage(health)['DELLA']['covered'],20)
+        self.assertEqual(refresh.scene_coverage(health)['BELLEZE']['covered'],32)
+
     def test_recheck_removes_only_unrelated_automatic_book_posts(self):
         previous={'leads':[
             dict(id=f'post:{i}',url=f'https://www.reddit.com/r/bookshelf/comments/{i}/',

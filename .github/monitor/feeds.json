@@ -62,5 +62,53 @@
   "BELLEZE_STYLE": {
     "label": "家具风格",
     "query": "site:reddit.com (\"Mid-Century Modern\" OR \"MCM\" OR \"Mid Century Modern\" OR \"Modern\" OR \"Scandinavian\" OR \"Art Deco\" OR \"Organic Modern\") (\"cabinet\" OR \"sideboard\" OR \"TV\" OR \"bookcase\" OR \"furniture\" OR \"console\")"
+  },
+  "DELLA_COOL_SPACE": {
+    "label": "车库、工作间与楼上降温",
+    "query": "site:reddit.com (\"garage cooling\" OR \"workshop cooling\" OR \"upstairs too hot\" OR \"basement humidity\" OR \"cool my garage\" OR \"cool a garage\" OR \"cooling a workshop\" OR \"upstairs is hot\" OR \"humid basement\")"
+  },
+  "DELLA_ROOM_AC": {
+    "label": "窗机、移动空调与卧室",
+    "query": "site:reddit.com (\"window AC\" OR \"portable air conditioner\" OR \"quiet bedroom AC\" OR \"window air conditioner\" OR \"portable AC\" OR \"quiet AC\" OR \"AC for bedroom\" OR \"bedroom air conditioner\")"
+  },
+  "DELLA_HEAT_SPACE": {
+    "label": "低温与空间采暖",
+    "query": "site:reddit.com (\"cold climate heat pump\" OR \"garage heating\" OR \"mobile home heating\" OR \"heat my garage\" OR \"heat a garage\" OR \"heating a garage\" OR \"heat pump in cold weather\" OR \"heat pump for a mobile home\")"
+  },
+  "DELLA_OPERATION": {
+    "label": "制冷制热故障与化霜",
+    "query": "site:reddit.com (\"AC not cooling\" OR \"heat pump not heating\" OR \"defrost cycle\" OR \"AC freezing up\" OR \"short cycling\" OR \"air conditioner not cooling\" OR \"heat pump freezing up\" OR \"AC short cycling\" OR \"heat pump defrost\")"
+  },
+  "DELLA_HEAT_COST": {
+    "label": "辅助供暖、温差与能耗",
+    "query": "site:reddit.com (\"backup heat\" OR \"heat pump vs furnace\" OR \"uneven temperatures\" OR \"heating cost\" OR \"electric bill\" OR \"auxiliary heat\" OR \"heating costs\") (\"heat pump\" OR \"HVAC\" OR \"AC\" OR \"ductless\" OR \"heating\")"
+  },
+  "BELLEZE_JAGGER_LAYOUT": {
+    "label": "Jagger 整墙组合",
+    "query": "site:reddit.com (\"entertainment center with bookshelves\" OR \"cabinets on both sides of TV\" OR \"sideboard with hutch\" OR \"double arch cabinet doors\" OR \"modular TV wall unit\" OR \"matching cabinets side by side\" OR \"shelves around TV\")"
+  },
+  "BELLEZE_BIJOU_STORAGE": {
+    "label": "Bijou 拱门与抽屉",
+    "query": "site:reddit.com (\"arched glass door sideboard\" OR \"arched wood door cabinet\" OR \"TV stand with drawers\" OR \"bookcase with drawers\" OR \"open shelves with closed storage\" OR \"media console with open compartments\" OR \"arched cabinet\")"
+  },
+  "BELLEZE_WESTMONT_LAYOUT": {
+    "label": "Westmont 竖纹与壁炉",
+    "query": "site:reddit.com (\"fluted sideboard\" OR \"curved end sideboard\" OR \"fluted fireplace TV stand\" OR \"extra wide fireplace TV stand\" OR \"electric fireplace insert for TV stand\" OR \"fireplace TV stand with storage\" OR \"fluted buffet\")"
+  },
+  "BELLEZE_TV_FIT": {
+    "label": "大屏与影音设备",
+    "query": "site:reddit.com (\"low profile TV stand\" OR \"TV stand for large TVs\" OR \"TV stand for soundbar\" OR \"AV receiver storage\" OR \"TV stand for 75 inch\" OR \"TV stand for 85 inch\" OR \"low media console\")"
+  },
+  "BELLEZE_MEDIA_FIT": {
+    "label": "走线、进深与壁炉制热",
+    "query": "site:reddit.com (\"TV stand with cable management\" OR \"TV without wall mounting\" OR \"fireplace TV wall\" OR \"media console depth\" OR \"fireplace TV stand heat output\" OR \"deep media console\" OR \"hide TV cables\" OR \"fireplace TV console\")"
+  },
+  "BELLEZE_DINING_LAYOUT": {
+    "label": "餐厅收纳与长墙",
+    "query": "site:reddit.com (\"dining room storage\" OR \"sideboard for long wall\" OR \"sideboard width\" OR \"long sideboard\" OR \"extra long credenza\" OR \"how wide should a sideboard be\" OR \"dining room sideboard\" OR \"buffet with hutch\")"
+  },
+  "BELLEZE_BUILT_LOOK": {
+    "label": "定制替代与组合柜",
+    "query": "site:reddit.com (\"built in cabinets on a budget\" OR \"IKEA BESTA alternative\" OR \"IKEA Besta alternatives\" OR \"built in look\" OR \"DIY built ins\" OR \"faux built ins\" OR \"affordable built ins\" OR \"modular media wall\")"
   }
 }
