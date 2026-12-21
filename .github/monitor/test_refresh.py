@@ -86,8 +86,27 @@ class Classify(unittest.TestCase):
     def test_product_without_intent_is_dropped(self):
         self.assertEqual(self.check('BELLEZE', 'My bookshelf')[1], 'no_intent')
 
+    def test_books_are_not_cabinet_demand(self):
+        url = 'https://www.reddit.com/r/BookshelvesDetective/comments/abc/'
+        self.assertIsNone(self.check('BELLEZE','My thrifted bookshelf, thoughts?',url)[0])
+        self.assertIsNone(self.check('BELLEZE','Which paperback set do you prefer on your book shelf?',url)[0])
+        self.assertEqual(self.check('BELLEZE','Need a new bookcase with drawers',url)[0],'opportunity')
+        self.assertEqual(self.check('BELLEZE','My BELLEZE bookshelf',url)[0],'respond')
+
 
 class Build(unittest.TestCase):
+    def test_recheck_removes_only_unrelated_automatic_book_posts(self):
+        previous={'leads':[
+            dict(id=f'post:{i}',url=f'https://www.reddit.com/r/bookshelf/comments/{i}/',
+                 lane=lane,source=source,title=title,first_seen=NOW.isoformat())
+            for i,(lane,source,title) in enumerate([
+                ('opportunity','BELLEZE_STORE','My thrifted bookshelf'),
+                ('opportunity','BELLEZE_STORE','Need a new bookcase with drawers'),
+                ('respond','BELLEZE_STORE','My BELLEZE bookshelf'),
+                ('opportunity','reviewed','My thrifted bookshelf')])]}
+        result=refresh.build(NOW,[],previous,lambda _:feed([]))
+        self.assertEqual([r['id'] for r in result['leads']],['post:1','post:2','post:3'])
+
     def test_live_query_title_verification_not_just_a_config_count(self):
         def fetch(name):
             query = refresh.FEED_PLAN.get(name,{}).get('query','base feed')

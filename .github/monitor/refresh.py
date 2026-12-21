@@ -94,6 +94,16 @@ def subreddit(url):
     return match[1].lower() if match else ''
 
 
+def shelf_showcase(url, text):
+    """Book and bookshelf communities often ask about reading tastes, not storage."""
+    if subreddit(url) not in {'bookshelf', 'bookshelvesdetective', 'bookshelfdetective', 'redrising'}:
+        return False
+    return not re.search(
+        r'\b(?:need|recommend|looking for|buy|where (?:did|can)|which|what kind of)\b.{0,38}\b(?:bookcase|shelving unit|new bookshelf|new bookshelves)\b'
+        r'|\b(?:billy|hemnes|ikea|adjustable shelves|sagging|shelf depth|bookcase height|built ins|wall unit|shelf brackets?)\b',
+        text, re.I)
+
+
 def scene_tags(brand, text):
     """Match all required groups, with whole-word alternatives for English."""
     text = re.sub(r'(\d)\s*["″”]', r'\1 inch ', text.lower().replace('bestå', 'besta'))
@@ -116,6 +126,8 @@ def classify(brand, url, text, scenes=None):
         hit = re.search(r'\bdella(?:home)?\b', text) and (re.search(DELLA_CONTEXT, text) or re.search(HVAC_SUBS, url, re.I))
     if hit:
         return 'respond', '品牌提及', [f'提到 {brand}']
+    if brand == 'BELLEZE' and shelf_showcase(url, text):
+        return None, 'noise', []
     if brand == 'BELLEZE' and re.search(r'\b(ac wall unit|wall unit ac|wall unit air conditioner|wall mounted ac|rabbit hutch|bunny hutch|guinea pig hutch)\b', text):
         return None, 'noise', []
     if re.search(OFF_TOPIC[0], url, re.I) or re.search(OFF_TOPIC[1], text) or re.search(NOISE, text):
@@ -221,8 +233,16 @@ def build(now, history, previous, fetch, reviewed=()):
     stamp = now.isoformat(timespec='seconds')
     known = {lead_id(row['url']) for row in history}
     cutoff = (now - timedelta(days=MARKET_DAYS)).isoformat()
-    leads = {row['id']: row for row in previous.get('leads', [])
-             if row['lane'] == 'respond' or row['first_seen'] >= cutoff}
+    leads = {}
+    for row in previous.get('leads', []):
+        if row['lane'] == 'opportunity':
+            if row['first_seen'] < cutoff:
+                continue
+            if (row.get('source') == 'BELLEZE_STORE' and row.get('title')
+                    and shelf_showcase(row['url'],row['title'])
+                    and re.search(r'\b(my (?:\w+ )?(?:book ?)?shelf|paperback set|encyclop(?:a)?edia|bookshelf \d+ of \d+)\b',row['title'],re.I)):
+                continue
+        leads[row['id']] = row
     for entry in reviewed:
         url = canonical(entry['url'])
         if url and lead_id(url) not in leads and entry['date'] >= cutoff[:10]:
