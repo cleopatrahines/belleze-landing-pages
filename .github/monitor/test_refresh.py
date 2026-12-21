@@ -54,7 +54,12 @@ class Classify(unittest.TestCase):
             ('DELLA', 'Heat pump not heating', 'heat pump not heating'),
             ('BELLEZE', 'Need a TV stand for a 75" screen', 'TV stand for large TVs'),
             ('BELLEZE', 'Which sideboard fits a long wall?', 'sideboard for long wall'),
-            ('BELLEZE', 'Best record player stand for vinyl records?', 'record player stand'),
+            ('BELLEZE', 'Looking for an entertainment center with bookshelves', 'entertainment center with bookshelves'),
+            ('BELLEZE', 'Any recommendations for a TV stand with drawers?', 'TV stand with drawers'),
+            ('BELLEZE', 'Which curved end sideboard for a long wall?', 'curved end sideboard'),
+            ('BELLEZE', 'How do I put two matching cabinets side by side?', 'matching cabinets side by side'),
+            ('BELLEZE', 'Looking for an arched glass door sideboard', 'arched glass door sideboard'),
+            ('BELLEZE', 'Best extra wide fireplace TV stand?', 'extra wide fireplace TV stand'),
         ]
         for brand, text, term in cases:
             with self.subTest(term=term):
@@ -68,6 +73,15 @@ class Classify(unittest.TestCase):
         self.assertIsNone(self.check('DELLA','Best garage door opener?')[0])
         self.assertNotIn('garage cooling',refresh.scene_tags('DELLA','Mr Cool in the garage'))
         self.assertIsNone(self.check('BELLEZE','How to fix a broken AC wall unit?')[0])
+
+    def test_focus_on_modular_cabinets_without_erasing_explicit_brand_mentions(self):
+        for title in ('Best record player stand?', 'Best plant stand with grow lights?',
+                      'Which home office desk?', 'Looking for a reading chair', 'Best vanity chair?'):
+            self.assertIsNone(self.check('BELLEZE', title)[0])
+            self.assertEqual(refresh.scene_tags('BELLEZE',title),[])
+        self.assertEqual(self.check('BELLEZE','I bought a BELLEZE home office desk')[0],'respond')
+        self.assertEqual(self.check('BELLEZE','Which cabinet for my TV, Jagger or Bijou?')[0],'opportunity')
+        self.assertEqual(self.check('BELLEZE','Which Jagger TV stand with drawers?')[0],'opportunity')
 
     def test_product_without_intent_is_dropped(self):
         self.assertEqual(self.check('BELLEZE', 'My bookshelf')[1], 'no_intent')

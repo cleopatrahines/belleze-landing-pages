@@ -28,8 +28,10 @@ PRODUCT = {
                 r'entertainment (?:center|centre|unit|wall)s?|sideboards?|credenzas?|buffet(?: cabinet)?s?|'
                 r'bookcases?|book ?shel(?:f|ves)|bar cabinets?|display cabinets?|curio(?: cabinet)?s?|'
                 r'storage cabinets?|wall units?|fireplace (?:tv|console|stand|cabinet)s?|built ?ins?|'
-                r'modular (?:furniture|storage|cabinets?|sideboards?)|record player stand|hall tree|'
-                r'entryway bench|shoe bench|plant stand|office desk|reading chair|vanity chair|ikea besta)\b'),
+                r'modular (?:furniture|storage|cabinets?|sideboards?)|buffet tables?|ikea best[aå]|'
+                r'(?:arched|fluted|reeded|curved|glass door|wood door|bar|buffet) cabinets?|tv units?|'
+                r'entertainment stands?|media units?|(?:buffet|bar|china|dining) hutch(?:es)?|'
+                r'cabinets? (?:for|under|around|next to) (?:my |the |a )?tv)\b'),
 }
 RIVALS = {
     'DELLA': r'\b(mr ?cool|senville|daikin|mitsubishi|costway|pioneer|tosot|gree|midea|rovsun|cooper (?:and|&) hunter)\b',
@@ -93,7 +95,7 @@ def subreddit(url):
 
 def scene_tags(brand, text):
     """Match all required groups, with whole-word alternatives for English."""
-    text = re.sub(r'(\d)\s*["″”]', r'\1 inch ', text.lower())
+    text = re.sub(r'(\d)\s*["″”]', r'\1 inch ', text.lower().replace('bestå', 'besta'))
     text = ' ' + re.sub(r'[^a-z0-9\u4e00-\u9fff]+', ' ', text).strip() + ' '
     text = text.replace(' mr cool ', ' mrcool ')
 
@@ -113,7 +115,7 @@ def classify(brand, url, text, scenes=None):
         hit = re.search(r'\bdella(?:home)?\b', text) and (re.search(DELLA_CONTEXT, text) or re.search(HVAC_SUBS, url, re.I))
     if hit:
         return 'respond', '品牌提及', [f'提到 {brand}']
-    if brand == 'BELLEZE' and re.search(r'\b(ac wall unit|wall unit ac|wall unit air conditioner|wall mounted ac)\b', text):
+    if brand == 'BELLEZE' and re.search(r'\b(ac wall unit|wall unit ac|wall unit air conditioner|wall mounted ac|rabbit hutch|bunny hutch|guinea pig hutch)\b', text):
         return None, 'noise', []
     if re.search(OFF_TOPIC[0], url, re.I) or re.search(OFF_TOPIC[1], text) or re.search(NOISE, text):
         return None, 'noise', []
@@ -121,7 +123,11 @@ def classify(brand, url, text, scenes=None):
     if scenes is None:
         scenes = scene_tags(brand, text)
     # Unqualified words such as "defrost" or "electric bill" need HVAC evidence.
-    if not product:
+    if not product and brand == 'BELLEZE':
+        # A cabinet layout can be explicit even if no retail product name appears.
+        if not scenes or not re.search(r'\b(cabinets?|shelving|shelves|media units?|tv|television|besta|bestå)\b', text):
+            return None, 'no_product', []
+    elif not product:
         specific = set(scenes).intersection({
             'garage cooling', 'garage heating', 'workshop cooling', 'basement humidity', 'mobile home heating'})
         hvac = re.search(HVAC_SUBS, url, re.I) or re.search(r'\b(ac|a/c|heating|cooling|heater|thermostat)\b', text)

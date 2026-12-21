@@ -28,31 +28,47 @@
     }
   },
   "BELLEZE": {
-    "客厅影音与布线": {
-      "low profile TV stand": {"label":"低矮电视柜","all":["tv stand|tv console|media console|media cabinet|entertainment center|电视柜|影音柜", "low profile|low height|low media console|too tall|low tv stand|低矮|超薄|矮柜|太高"]},
-      "TV stand for large TVs": {"label":"大屏电视柜","all":["tv stand|tv console|media console|tv cabinet|entertainment center|电视柜|影音柜|壁炉柜", "75 inch|77 inch|80 inch|82 inch|83 inch|85 inch|86 inch|90 inch|98 inch|100 inch|110 inch|115 inch|75 英寸|77 英寸|83 英寸|85 英寸|98 英寸|100 英寸|large tv|large tvs|big screen|大屏|超大电视"]},
-      "soundbar setup": {"label":"回音壁搭配","all":["soundbar|soundbars|sound bar|回音壁|条形音箱"]},
-      "AV receiver storage": {"label":"影音设备收纳","all":["receiver|avr|av equipment|audio equipment|stereo|音响|接收机|影音设备|功放", "console|cabinet|tv stand|storage|shelves|柜|收纳"]},
-      "cable management": {"label":"线材收纳","all":["cable management|cord management|hide cables|hide wires|hide cords|hiding cables|cable routing|cable clutter|走线|理线|藏线|线材收纳"]},
-      "TV without wall mounting": {"label":"电视免打孔","all":["tv|television|电视", "can t wall mount|cannot wall mount|can t mount|can t be mounted|without wall mounting|no drilling|无法上墙|不能壁挂|无法壁挂|免打孔"]},
-      "fireplace TV wall": {"label":"壁炉影音墙","all":["fireplace|壁炉", "entertainment center|media wall|tv wall|娱乐柜|影音墙|电视墙|整墙"]}
+    "Jagger · 整墙组合与上柜": {
+      "entertainment center with bookshelves": {"label":"影音柜配书架","all":["tv stand|tv stands|tv console|media console|media cabinet|tv cabinet|entertainment center|entertainment unit|tv unit|电视柜|影音柜|娱乐柜|壁炉柜|media wall|tv wall|电视墙|影音墙","bookcase|bookcases|bookshelf|bookshelves|shelves|shelving|shelf|towers|hutches|书架|书柜|高柜|上柜|边塔|层架"]},
+      "cabinets on both sides of TV": {"label":"电视两侧高柜","all":["tv|television|电视","bookcase|bookcases|bookshelf|bookshelves|shelves|shelving|shelf|towers|hutches|书架|书柜|高柜|上柜|边塔|层架|cabinets|cabinet|双柜","both sides|either side|each side|on the sides|flanking|flanked|around the tv|next to the tv|两边|两侧|左右"]},
+      "sideboard with hutch": {"label":"餐边柜加上柜","all":["sideboard|sideboards|credenza|credenzas|buffet cabinet|buffet table|buffet storage|dining buffet|餐边柜|餐厅柜|自助餐柜|buffet|base cabinets|底柜","hutch|hutches|upper cabinet|upper cabinets|upper shelving|shelves above|上柜|顶柜|上层架"]},
+      "double arch cabinet doors": {"label":"双拱门柜","all":["sideboard|sideboards|credenza|credenzas|buffet cabinet|buffet table|buffet storage|dining buffet|餐边柜|餐厅柜|自助餐柜|cabinet|cabinets|hutch|bookcase|bookcases|柜体|柜子|电视柜|书柜|展示柜|边柜","double arch|double arched|double arc|twin arch|双拱|双弧"]},
+      "modular TV wall unit": {"label":"模块化电视墙","all":["tv stand|tv stands|tv console|media console|media cabinet|tv cabinet|entertainment center|entertainment unit|tv unit|电视柜|影音柜|娱乐柜|壁炉柜|media wall|tv wall|tv wall unit|电视墙|影音墙","modular|modular units|wall unit|wall units|模块化|模块组合|整墙组合|组合柜"]},
+      "matching cabinets side by side": {"label":"多柜并排","all":["sideboard|sideboards|credenza|credenzas|buffet cabinet|buffet table|buffet storage|dining buffet|餐边柜|餐厅柜|自助餐柜|cabinet|cabinets|hutch|bookcase|bookcases|柜体|柜子|电视柜|书柜|展示柜|边柜|tv stands|media consoles","side by side|two matching|two identical|two of the same|multiple cabinets|push together|pushed together|line up|next to each other|并排|拼接|拼柜|多柜|两组同款"]}
     },
-    "餐厅与小空间收纳": {
-      "dining room storage": {"label":"餐厅收纳","all":["dining room|dining area|dining table|餐厅|餐桌", "sideboard|credenza|buffet|cabinet|storage|hutch|柜|收纳"]},
-      "sideboard for long wall": {"label":"长墙餐边柜","all":["sideboard|credenza|buffet cabinet|餐边柜", "long wall|wide wall|extra long|wall to wall|长墙|整面墙|超长"]},
-      "entryway storage bench": {"label":"玄关换鞋收纳","all":["entryway bench|entryway storage bench|hall tree|shoe bench|hallway bench|玄关衣帽架|换鞋凳|玄关凳|储物凳"]},
-      "record player stand": {"label":"唱片机收纳","all":["record player|turntable|vinyl records|vinyl storage|record storage|唱片|唱机", "stand|table|console|shelf|shelves|cabinet|storage|sideboard|柜|架|收纳"]},
-      "display cabinet for collectibles": {"label":"藏品展示","all":["collectibles|collection|display case|lego|figurines|figures|藏品|手办|收藏", "cabinet|display|shelves|shelf|bookcase|陈列|展示柜|书架"]},
-      "built in look on a budget": {"label":"平价定制效果","all":["built in|built ins|builtins|built in look|定制|嵌入式", "affordable|budget|cheaper|alternative|alternatives|ikea|cost|报价|成本|预算|平替"]},
-      "small space storage": {"label":"小空间收纳","all":["small space|small apartment|small room|studio apartment|narrow hallway|小户型|小空间|狭窄", "storage|sideboard|cabinet|shelves|bookshelf|收纳|储物柜|书架"]}
+    "Bijou · 拱门与抽屉收纳": {
+      "arched glass door sideboard": {"label":"拱形玻璃门餐边柜","all":["sideboard|sideboards|credenza|credenzas|buffet cabinet|buffet table|buffet storage|dining buffet|餐边柜|餐厅柜|自助餐柜|cabinet|cabinets|展示柜","arched|arch|arches|arc door|arc doors|arch top|拱形|拱门|弧门|拱顶","glass|glazed|玻璃"]},
+      "arched wood door cabinet": {"label":"拱形木门柜","all":["sideboard|sideboards|credenza|credenzas|buffet cabinet|buffet table|buffet storage|dining buffet|餐边柜|餐厅柜|自助餐柜|cabinet|cabinets|hutch|bookcase|bookcases|柜体|柜子|电视柜|书柜|展示柜|边柜","arched|arch|arches|arc door|arc doors|arch top|拱形|拱门|弧门|拱顶","wood door|wood doors|wooden doors|wooden door|solid doors|solid door|木门|木质柜门|木柜门"]},
+      "TV stand with drawers": {"label":"抽屉电视柜","all":["tv stand|tv stands|tv console|media console|media cabinet|tv cabinet|entertainment center|entertainment unit|tv unit|电视柜|影音柜|娱乐柜|壁炉柜","drawers|drawer|抽屉|三抽|六抽"]},
+      "bookcase with drawers": {"label":"抽屉书柜","all":["bookshelf|bookshelves|bookcase|bookcases|书架|书柜","drawers|drawer|抽屉|三抽|六抽"]},
+      "open shelves with closed storage": {"label":"开放格配封闭收纳","all":["open shelves|open shelf|open shelving|open cubbies|open compartments|开放格|开放层板|开放式书架","closed storage|hidden storage|closed cabinets|doors|drawers|封闭收纳|隐藏收纳|柜门|抽屉"]},
+      "media console with open compartments": {"label":"影音柜开放格","all":["tv stand|tv stands|tv console|media console|media cabinet|tv cabinet|entertainment center|entertainment unit|tv unit|电视柜|影音柜|娱乐柜|壁炉柜","open shelf|open shelves|open shelving|open cubby|open cubbies|open compartments|open bays|open center|open middle|开放格|开放层板|开放式隔层"]}
     },
-    "书房与日常使用": {
-      "adjustable bookshelf": {"label":"可调层板书架","all":["bookcase|bookcases|bookshelf|bookshelves|书柜|书架", "adjustable|adjustable shelves|可调|活动层板"]},
-      "home office desk": {"label":"居家办公桌","all":["office desk|computer desk|l shaped desk|desk setup|desk and wall|办公桌|电脑桌|书桌"]},
-      "reading chair": {"label":"阅读椅","all":["reading chair|armchair for reading|lounge chair|阅读椅|阅读与游戏|休闲椅"]},
-      "vanity chair": {"label":"梳妆椅","all":["vanity chair|vanity stool|makeup chair|dressing table chair|梳妆椅|梳妆台布置"]},
-      "plant stand with grow lights": {"label":"补光灯花架","all":["plant stand|plant shelf|plant rack|花架", "grow light|grow lights|led lights|补光灯"]},
-      "AC unit cover": {"label":"户外围栏","all":["ac cover|ac unit cover|air conditioner cover|air conditioner fence|ac enclosure|外机围栏|空调外机罩|外机遮挡"]}
+    "Westmont · 弧形端柜与电壁炉": {
+      "fluted sideboard": {"label":"竖纹餐边柜","all":["sideboard|sideboards|credenza|credenzas|buffet cabinet|buffet table|buffet storage|dining buffet|餐边柜|餐厅柜|自助餐柜","fluted|fluting|reeded|ribbed|slatted|竖纹|条纹|竖条|凹槽|格栅|波纹"]},
+      "curved end sideboard": {"label":"弧形端柜","all":["sideboard|sideboards|credenza|credenzas|buffet cabinet|buffet table|buffet storage|dining buffet|餐边柜|餐厅柜|自助餐柜|cabinet|cabinets|边柜","rounded corners|round corners|rounded ends|curved ends|curved end|rounded end|curved sides|curved sideboard|rounded sideboard|curved credenza|弧形端|圆角|弧形侧柜|弧形餐边柜"]},
+      "fluted fireplace TV stand": {"label":"竖纹壁炉电视柜","all":["tv stand|tv stands|tv console|media console|media cabinet|tv cabinet|entertainment center|entertainment unit|tv unit|电视柜|影音柜|娱乐柜|壁炉柜","fireplace|fireplaces|壁炉","fluted|fluting|reeded|ribbed|slatted|竖纹|条纹|竖条|凹槽|格栅|波纹"]},
+      "extra wide fireplace TV stand": {"label":"加长壁炉电视柜","all":["tv stand|tv stands|tv console|media console|media cabinet|tv cabinet|entertainment center|entertainment unit|tv unit|电视柜|影音柜|娱乐柜|壁炉柜","fireplace|fireplaces|壁炉","extra wide|extra long|oversized|large tv|wide enough|85 inch|90 inch|94 inch|98 inch|100 inch|加长|超长|超宽|宽度足够|85 英寸|98 英寸|100 英寸"]},
+      "electric fireplace insert for TV stand": {"label":"壁炉内芯适配","all":["tv stand|tv stands|tv console|media console|media cabinet|tv cabinet|entertainment center|entertainment unit|tv unit|电视柜|影音柜|娱乐柜|壁炉柜|media wall|电视墙","fireplace insert|electric insert|insert size|fireplace opening|壁炉内芯|壁炉机芯|炉芯|壁炉开孔"]},
+      "fireplace TV stand with storage": {"label":"壁炉柜收纳","all":["tv stand|tv stands|tv console|media console|media cabinet|tv cabinet|entertainment center|entertainment unit|tv unit|电视柜|影音柜|娱乐柜|壁炉柜","fireplace|fireplaces|壁炉","storage|shelving|shelves|bookcase|bookshelves|drawers|cabinets|储物|书架|层板|抽屉|收纳"]}
+    },
+    "影音设备与柜体尺寸": {
+      "low profile TV stand": {"label":"低矮电视柜","all":["tv stand|tv console|media console|media cabinet|entertainment center|电视柜|影音柜","low profile|low height|low media console|too tall|low tv stand|低矮|超薄|矮柜|太高"]},
+      "TV stand for large TVs": {"label":"大屏电视柜","all":["tv stand|tv console|media console|tv cabinet|entertainment center|电视柜|影音柜|壁炉柜","75 inch|77 inch|80 inch|82 inch|83 inch|85 inch|86 inch|90 inch|98 inch|100 inch|110 inch|115 inch|75 英寸|77 英寸|83 英寸|85 英寸|98 英寸|100 英寸|large tv|large tvs|big screen|大屏|超大电视"]},
+      "TV stand for soundbar": {"label":"回音壁与柜体搭配","all":["tv stand|tv stands|tv console|media console|media cabinet|tv cabinet|entertainment center|entertainment unit|tv unit|电视柜|影音柜|娱乐柜|壁炉柜|tv|television|电视|tv wall|media wall","soundbar|soundbars|sound bar|回音壁|条形音箱"]},
+      "AV receiver storage": {"label":"影音设备收纳","all":["receiver|avr|av equipment|audio equipment|stereo|音响|接收机|影音设备|功放","console|cabinet|tv stand|storage|shelves|柜|收纳"]},
+      "TV stand with cable management": {"label":"电视柜走线","all":["tv stand|tv stands|tv console|media console|media cabinet|tv cabinet|entertainment center|entertainment unit|tv unit|电视柜|影音柜|娱乐柜|壁炉柜|tv wall|media wall|电视墙|影音墙","cable management|cord management|hide cables|hide wires|hide cords|hiding cables|cable routing|cable clutter|走线|理线|藏线|线材收纳"]},
+      "TV without wall mounting": {"label":"电视免打孔","all":["tv|television|电视","can t wall mount|cannot wall mount|can t mount|can t be mounted|without wall mounting|no drilling|无法上墙|不能壁挂|无法壁挂|免打孔"]},
+      "fireplace TV wall": {"label":"壁炉影音墙","all":["fireplace|壁炉","entertainment center|media wall|tv wall|娱乐柜|影音墙|电视墙|整墙"]},
+      "media console depth": {"label":"影音柜进深","all":["tv stand|tv stands|tv console|media console|media cabinet|tv cabinet|entertainment center|entertainment unit|tv unit|电视柜|影音柜|娱乐柜|壁炉柜","depth|deep|shallow|deep enough|进深|柜深|深度"]},
+      "fireplace TV stand heat output": {"label":"壁炉柜制热","all":["tv stand|tv stands|tv console|media console|media cabinet|tv cabinet|entertainment center|entertainment unit|tv unit|电视柜|影音柜|娱乐柜|壁炉柜|entertainment stand","fireplace|fireplaces|壁炉","heating|heat output|heat a room|heat up|heats|btu|wattage|制热|取暖|供暖|热量"]}
+    },
+    "餐边柜与定制替代": {
+      "dining room storage": {"label":"餐厅收纳","all":["dining room|dining area|dining table|餐厅|餐桌","sideboard|credenza|buffet|cabinet|storage|hutch|柜|收纳"]},
+      "sideboard for long wall": {"label":"长墙餐边柜","all":["sideboard|credenza|buffet cabinet|餐边柜","long wall|wide wall|extra long|wall to wall|长墙|整面墙|超长"]},
+      "built in cabinets on a budget": {"label":"平价定制效果","all":["built in|built ins|builtins|built in look|定制|嵌入式","affordable|budget|cheaper|alternative|alternatives|ikea|cost|报价|成本|预算|平替","sideboard|sideboards|credenza|credenzas|buffet cabinet|buffet table|buffet storage|dining buffet|餐边柜|餐厅柜|自助餐柜|cabinet|cabinets|hutch|bookcase|bookcases|柜体|柜子|电视柜|书柜|展示柜|边柜|bookshelf|bookshelves|shelves|shelving|shelf|towers|hutches|书架|高柜|上柜|边塔|层架|tv stand|tv stands|tv console|media console|media cabinet|tv cabinet|entertainment center|entertainment unit|tv unit|影音柜|娱乐柜|壁炉柜|media wall|电视墙|衣柜|柜"]},
+      "sideboard width": {"label":"餐边柜宽度","all":["sideboard|sideboards|credenza|credenzas|buffet cabinet|buffet table|buffet storage|dining buffet|餐边柜|餐厅柜|自助餐柜","width|how wide|how long|what size|too narrow|too wide|too short|size for|宽度|多宽|宽窄|尺寸|长度"]},
+      "IKEA BESTA alternative": {"label":"BESTA 替代方案","all":["besta|bestå|贝达","alternative|alternatives|instead of|dupe|similar to|replacement for|替代|平替"]}
     }
   }
 }
