@@ -8,6 +8,7 @@ import json
 import os
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -30,7 +31,7 @@ PRODUCT = {
                 r'storage cabinets?|wall units?|fireplace (?:tv|console|stand|cabinet)s?|built ?ins?|'
                 r'modular (?:furniture|storage|cabinets?|sideboards?)|buffet tables?|ikea best[aå]|'
                 r'(?:arched|fluted|reeded|curved|glass door|wood door|bar|buffet) cabinets?|tv units?|'
-                r'entertainment stands?|media units?|(?:buffet|bar|china|dining) hutch(?:es)?|'
+                r'entertainment stands?|media units?|av receiver storage|dining room storage|(?:buffet|bar|china|dining) hutch(?:es)?|'
                 r'cabinets? (?:for|under|around|next to) (?:my |the |a )?tv)\b'),
 }
 RIVALS = {
@@ -60,7 +61,7 @@ def download(source):
     url = os.environ[source + '_ALERT_FEED'].strip()
     if not re.fullmatch(r'https://www\.google\.com/alerts/feeds/[0-9]+/[0-9]+', url):
         raise ValueError('Invalid feed configuration')
-    with build_opener(NoRedirects).open(url, timeout=25) as response:
+    with build_opener(NoRedirects).open(url, timeout=15) as response:
         return response.read(LIMIT + 1)
 
 
@@ -129,14 +130,15 @@ def classify(brand, url, text, scenes=None):
             return None, 'no_product', []
     elif not product:
         specific = set(scenes).intersection({
-            'garage cooling', 'garage heating', 'workshop cooling', 'basement humidity', 'mobile home heating'})
+            'garage cooling', 'garage heating', 'workshop cooling', 'basement humidity',
+            'upstairs too hot', 'mobile home heating'})
         hvac = re.search(HVAC_SUBS, url, re.I) or re.search(r'\b(ac|a/c|heating|cooling|heater|thermostat)\b', text)
         if brand != 'DELLA' or not scenes or not (hvac or specific):
             return None, 'no_product', []
     rival, pain, intent = re.search(RIVALS[brand], text), re.search(PAIN, text), re.search(INTENT, text)
     reasons = [f'产品词 {product[0]}'] if product else [f'场景 {scenes[0]}']
     if not pain and brand == 'DELLA':
-        pain = re.search(r'\b(not heating|no heat|freezing up|iced up|short cycling|too hot|not cooling)\b', text)
+        pain = re.search(r'\b(not heating|no heat|freezing up|iced up|short cycling|too hot|not cooling|uneven temperatures)\b', text)
     if pain:
         reasons.append(f'问题词 {pain[0]}')
     if intent:
@@ -159,8 +161,10 @@ def read_feed(xml, source, now):
     root = ET.fromstring(xml.decode('utf-8-sig'))
     if root.tag != '{http://www.w3.org/2005/Atom}feed':
         raise ValueError('Invalid feed')
-    if source in FEED_PLAN and not root.findtext('{*}title', '').strip().endswith(FEED_PLAN[source]['query']):
-        raise ValueError('Feed query mismatch')
+    if source in FEED_PLAN:
+        title = ' '.join(root.findtext('{*}title', '').split())
+        if not title.endswith(FEED_PLAN[source]['query']):
+            raise ValueError('Feed query mismatch')
     leads = []
     for entry in root.findall('{*}entry'):
         stats['raw'] += 1
@@ -187,6 +191,32 @@ def read_feed(xml, source, now):
     return leads, stats
 
 
+def scene_coverage(health):
+    """Only count literal scene phrases in verified, successfully read Google queries."""
+    result = {}
+    for brand, groups in SCENES.items():
+        words = {term.casefold() for group in groups.values() for term in group}
+        found = set()
+        for name, spec in FEED_PLAN.items():
+            if name.startswith(brand + '_') and health.get(name, {}).get('ok'):
+                found.update(t.casefold() for t in re.findall(r'"([^"]+)"', spec['query']))
+        result[brand] = dict(covered=len(words & found), total=len(words))
+    return result
+
+
+def read_sources(fetch, now):
+    # Bound concurrent requests but merge in source order so deduplication stays stable.
+    def read_one(name):
+        try:
+            return read_feed(fetch(name), name, now)
+        except Exception:
+            # Errors may contain the private subscription URL.
+            return None
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return zip(SOURCES, list(pool.map(read_one, SOURCES)))
+
+
 def build(now, history, previous, fetch, reviewed=()):
     stamp = now.isoformat(timespec='seconds')
     known = {lead_id(row['url']) for row in history}
@@ -201,7 +231,7 @@ def build(now, history, previous, fetch, reviewed=()):
                                        source='reviewed', first_seen=entry['date'] + 'T00:00:00+00:00',
                                        title=entry['title'], tags=entry.get('tags', []))
     health = {}
-    for source in SOURCES:
+    for source, batch in read_sources(fetch, now):
         old = previous.get('health', {}).get(source, {})
         # Field names match what the dashboard's source panel reads.
         record = dict(checked=stamp, ok=False, success=old.get('success'), discovery=old.get('discovery'),
@@ -210,11 +240,9 @@ def build(now, history, previous, fetch, reviewed=()):
         if source in FEED_PLAN:
             record['label'] = FEED_PLAN[source]['label']
         health[source] = record
-        try:
-            found, stats = read_feed(fetch(source), source, now)
-        except Exception:
-            # Never publish feed addresses or exception text.
+        if batch is None:
             continue
+        found, stats = batch
         record.update(stats, ok=True, success=stamp, fails=0, unrelated=stats['dropped'])
         if stats['raw']:
             record['last_raw'] = stamp
@@ -247,6 +275,7 @@ def build(now, history, previous, fetch, reviewed=()):
     expired = {row['id'] for row in market[:-3000]}
     retained = [row for row in ordered if row['id'] not in expired]
     return dict(version=2, checked=stamp, leads=retained, health=health, days=days,
+                scene_coverage=scene_coverage(health),
                 automation=previous.get('automation', []))
 
 
@@ -286,7 +315,7 @@ if __name__ == '__main__':
     reviewed = json.loads((HERE / 'reviewed.json').read_text(encoding='utf-8'))
     now = datetime.now(timezone.utc)
     snapshot = build(now, history, previous, download, reviewed)
-    resolve_titles(snapshot)
+    resolve_titles(snapshot, budget=8)
     event = os.environ.get('GITHUB_EVENT_NAME', 'manual')
     snapshot['trigger'] = event
     if event == 'schedule':

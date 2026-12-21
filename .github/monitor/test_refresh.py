@@ -88,6 +88,28 @@ class Classify(unittest.TestCase):
 
 
 class Build(unittest.TestCase):
+    def test_live_query_title_verification_not_just_a_config_count(self):
+        def fetch(name):
+            query = refresh.FEED_PLAN.get(name,{}).get('query','base feed')
+            return feed([], 'Google Alert - '+query)
+        snap = refresh.build(NOW,[],{},fetch)
+        self.assertEqual(sum(h['ok'] for h in snap['health'].values()),len(refresh.SOURCES))
+        self.assertEqual(snap['scene_coverage'],refresh.scene_coverage(snap['health']))
+        self.assertNotIn('site:reddit.com',json.dumps(snap))
+        wrong = refresh.build(NOW,[],snap,lambda _:feed([], 'different query'))
+        self.assertTrue(all(v['covered']==0 for v in wrong['scene_coverage'].values()))
+
+    def test_new_sources_do_not_duplicate_one_shared_post(self):
+        def fetch(name):
+            query = refresh.FEED_PLAN.get(name,{}).get('query','base feed')
+            title = 'Which TV stand for a 75 inch screen?' if name.startswith('BELLEZE') else 'No content'
+            return feed([(title,'https://reddit.com/r/HomeDecorating/comments/a123/topic/','')], 'Google Alert - '+query)
+        snap = refresh.build(NOW,[],{},fetch)
+        self.assertEqual(len(snap['leads']),1)
+        self.assertEqual(snap['leads'][0]['lane'],'opportunity')
+        self.assertEqual(sum(h['newMarket'] for h in snap['health'].values()),1)
+        self.assertEqual(sum(h['added'] for h in snap['health'].values()),0)
+
     def test_duplicate_keeps_private_snippet_evidence_once(self):
         url='https://www.reddit.com/r/hvacadvice/comments/example/'
         def load(source):

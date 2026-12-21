@@ -46,6 +46,16 @@ jobs:
           BELLEZE_RIVALS_ALERT_FEED: ${{ secrets.BELLEZE_RIVALS_ALERT_FEED }}
           BELLEZE_MEDIA_BUY_ALERT_FEED: ${{ secrets.BELLEZE_MEDIA_BUY_ALERT_FEED }}
           BELLEZE_SPACE_BUY_ALERT_FEED: ${{ secrets.BELLEZE_SPACE_BUY_ALERT_FEED }}
+          BELLEZE_TV_ALERT_FEED: ${{ secrets.BELLEZE_TV_ALERT_FEED }}
+          BELLEZE_FIRE_ALERT_FEED: ${{ secrets.BELLEZE_FIRE_ALERT_FEED }}
+          BELLEZE_FIREWALL_ALERT_FEED: ${{ secrets.BELLEZE_FIREWALL_ALERT_FEED }}
+          BELLEZE_SIDE_ALERT_FEED: ${{ secrets.BELLEZE_SIDE_ALERT_FEED }}
+          BELLEZE_STORE_ALERT_FEED: ${{ secrets.BELLEZE_STORE_ALERT_FEED }}
+          BELLEZE_WALL_ALERT_FEED: ${{ secrets.BELLEZE_WALL_ALERT_FEED }}
+          BELLEZE_BUILT_ALERT_FEED: ${{ secrets.BELLEZE_BUILT_ALERT_FEED }}
+          BELLEZE_SHAPE_ALERT_FEED: ${{ secrets.BELLEZE_SHAPE_ALERT_FEED }}
+          BELLEZE_DOOR_ALERT_FEED: ${{ secrets.BELLEZE_DOOR_ALERT_FEED }}
+          BELLEZE_STYLE_ALERT_FEED: ${{ secrets.BELLEZE_STYLE_ALERT_FEED }}
         run: python3 .github/monitor/refresh.py
       - name: Publish only feed.json on the data branch
         if: hashFiles('feed.json') != ''

@@ -22,5 +22,45 @@
   "BELLEZE_SPACE_BUY": {
     "label": "定制替代与长墙收纳",
     "query": "site:reddit.com (\"built in cabinets\" OR \"built ins\" OR \"IKEA Besta\" OR \"sideboard\" OR \"credenza\") (\"affordable\" OR \"alternatives\" OR \"alternative\" OR \"long wall\" OR \"recommendations\" OR \"looking for\")"
+  },
+  "BELLEZE_TV": {
+    "label": "电视柜与娱乐墙",
+    "query": "site:reddit.com (\"TV Console\" OR \"Media Console\" OR \"TV Cabinet\" OR \"Media Cabinet\" OR \"Television Stand\" OR \"Television Console\" OR \"Entertainment Unit\" OR \"Entertainment Cabinet\" OR \"Entertainment Wall Unit\" OR \"Entertainment Centre\")"
+  },
+  "BELLEZE_FIRE": {
+    "label": "壁炉电视柜",
+    "query": "site:reddit.com (\"TV Stand with Fireplace\" OR \"TV Stand with Electric Fireplace\" OR \"Fireplace TV Console\" OR \"TV Console with Fireplace\" OR \"Fireplace Media Console\" OR \"Media Console with Fireplace\")"
+  },
+  "BELLEZE_FIREWALL": {
+    "label": "壁炉组合",
+    "query": "site:reddit.com (\"Fireplace Entertainment Center\" OR \"Entertainment Center with Fireplace\" OR \"Fireplace TV Wall Unit\" OR \"TV Fireplace Stand\" OR \"Fireplace Console\" OR \"Fireplace Cabinet\" OR \"Fireplace Stand\")"
+  },
+  "BELLEZE_SIDE": {
+    "label": "餐边柜与展示柜",
+    "query": "site:reddit.com (\"Buffet Cabinet\" OR \"Credenza\" OR \"Buffet Storage Cabinet\" OR \"Bar Cabinet\" OR \"Liquor Cabinet\" OR \"Display Cabinet\" OR \"Curio Cabinet\" OR \"Showcase Cabinet\" OR \"Glass Display Cabinet\" OR \"Hutch\" OR \"Hutches\")"
+  },
+  "BELLEZE_STORE": {
+    "label": "收纳柜与书柜",
+    "query": "site:reddit.com (\"Storage Cabinet\" OR \"Entry Way Cabinet\" OR \"Entry Cabinet\" OR \"Foyer Cabinet\" OR \"Entryway Storage Cabinet\" OR \"Modular Storage Cabinet\" OR \"Bookshelf\" OR \"Book Shelf\" OR \"Bookshelves\" OR \"Book Shelves\")"
+  },
+  "BELLEZE_WALL": {
+    "label": "整墙与组合",
+    "query": "site:reddit.com (\"Media Wall\" OR \"TV Wall\" OR \"Entertainment Wall\" OR \"Wall Unit\" OR \"Wall Units\" OR \"Modular Furniture\" OR \"Cabinet System\" OR \"Cabinetry System\" OR \"Modular Cabinetry\" OR \"Bookcase\")"
+  },
+  "BELLEZE_BUILT": {
+    "label": "定制柜平替",
+    "query": "site:reddit.com (\"Built-ins\" OR \"Built In\" OR \"Built-in\" OR \"Builtins\" OR \"Builtin\" OR \"Built In Look\" OR \"Buffet\") (\"cabinet\" OR \"shelving\" OR \"furniture\" OR \"TV\" OR \"dining room\" OR \"bookshelf\")"
+  },
+  "BELLEZE_SHAPE": {
+    "label": "门型与纹理",
+    "query": "site:reddit.com (\"Fluted\" OR \"Reeded\" OR \"Ribbed\" OR \"Arched\" OR \"Arch Door\" OR \"Arc Door\" OR \"Curved\" OR \"Rounded End\" OR \"Curved End\") (\"cabinet\" OR \"sideboard\" OR \"TV\" OR \"furniture\" OR \"console\")"
+  },
+  "BELLEZE_DOOR": {
+    "label": "柜门与功能",
+    "query": "site:reddit.com (\"Glass Door\" OR \"Wood Door\" OR \"Wooden Door\" OR \"Electric Fireplace\" OR \"Adjustable Shelves\" OR \"Adjustable Shelf\" OR \"Adjustable Shelving\") (\"cabinet\" OR \"sideboard\" OR \"TV\" OR \"bookcase\" OR \"furniture\" OR \"console\")"
+  },
+  "BELLEZE_STYLE": {
+    "label": "家具风格",
+    "query": "site:reddit.com (\"Mid-Century Modern\" OR \"MCM\" OR \"Mid Century Modern\" OR \"Modern\" OR \"Scandinavian\" OR \"Art Deco\" OR \"Organic Modern\") (\"cabinet\" OR \"sideboard\" OR \"TV\" OR \"bookcase\" OR \"furniture\" OR \"console\")"
   }
 }
