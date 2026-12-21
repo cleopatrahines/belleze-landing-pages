@@ -16,17 +16,20 @@ from xml.etree import ElementTree as ET
 
 HERE = Path(__file__).parent
 FEED_PLAN = json.loads((HERE / 'feeds.json').read_text(encoding='utf-8'))
+SCENES = json.loads((HERE / 'scenes.json').read_text(encoding='utf-8'))
 SOURCES = ('DELLA', 'BELLEZE', 'DELLA_MARKET', 'BELLEZE_MARKET', *FEED_PLAN)
 LIMIT = 2 * 1024 * 1024
 MARKET_DAYS = 120
 
 PRODUCT = {
-    'DELLA': r'\b(mini ?splits?|ductless|heat pumps?)\b',
+    'DELLA': (r'\b(mini ?splits?|ductless|heat pumps?|air condition(?:ing|ers?)|window ac|portable ac|'
+              r'central ac|ac units?|hvac|garage heaters?|dehumidifiers?)\b'),
     'BELLEZE': (r'\b(tv (?:stand|console|cabinet|wall)s?|media (?:console|cabinet|wall)s?|'
                 r'entertainment (?:center|centre|unit|wall)s?|sideboards?|credenzas?|buffet(?: cabinet)?s?|'
                 r'bookcases?|book ?shel(?:f|ves)|bar cabinets?|display cabinets?|curio(?: cabinet)?s?|'
                 r'storage cabinets?|wall units?|fireplace (?:tv|console|stand|cabinet)s?|built ?ins?|'
-                r'modular (?:furniture|storage|cabinets?|sideboards?))\b'),
+                r'modular (?:furniture|storage|cabinets?|sideboards?)|record player stand|hall tree|'
+                r'entryway bench|shoe bench|plant stand|office desk|reading chair|vanity chair|ikea besta)\b'),
 }
 RIVALS = {
     'DELLA': r'\b(mr ?cool|senville|daikin|mitsubishi|costway|pioneer|tosot|gree|midea|rovsun|cooper (?:and|&) hunter)\b',
@@ -37,8 +40,8 @@ INTENT = (r'\b(which|recommend\w*|looking for|should i|vs|versus|worth it|ideas?
 PAIN = (r'\b(broke|broken|leak\w*|not cooling|stopped working|error code|warranty|refund|returns?|'
         r'missing (?:parts?|pieces?)|damaged|wobbl\w*|customer service|never shuts off|cutting out|'
         r'issues?|problems?|cracked|sagging)\b')
-NOISE = r'speaker|say about me|judge me|verdict|shelfie|rate my|gleanable|what does (?:my|this)'
-DELLA_CONTEXT = (r'\bdella ?home\b|mini ?split|heat pump|air condition|'
+NOISE = r'book ?shelf speakers?|bookshelf reward|wrong answers only|say about me|judge me|verdict|shelfie|rate my|gleanable|what does (?:my|this)'
+DELLA_CONTEXT = (r'\bdella ?home\b|mini ?split|heat pump|air condition|garage heater|dehumidifier|'
                  r'\b(ac|btu|hvac|ductless|optima|serena|vario|econo|motto|\d{1,2}k)\b')
 HVAC_SUBS = r'/r/(hvac(advice|people)?|diyheatpumps|heatpumps|minisplits|airconditioners)/'
 OFF_TOPIC = (r'/r/(pauper|magictcg|mtg\w*|modernmagic|yugioh|spikes|edh|sims\d*|thesimscc|victoria3|ubcsauder)/',
@@ -88,7 +91,20 @@ def subreddit(url):
     return match[1].lower() if match else ''
 
 
-def classify(brand, url, text):
+def scene_tags(brand, text):
+    """Match all required groups, with whole-word alternatives for English."""
+    text = re.sub(r'(\d)\s*["″”]', r'\1 inch ', text.lower())
+    text = ' ' + re.sub(r'[^a-z0-9\u4e00-\u9fff]+', ' ', text).strip() + ' '
+    text = text.replace(' mr cool ', ' mrcool ')
+
+    def matches(options):
+        return any((f' {word} ' if word.isascii() else word) in text for word in options.split('|'))
+
+    return [term for group in SCENES[brand].values() for term, rule in group.items()
+            if all(matches(options) for options in rule['all'])]
+
+
+def classify(brand, url, text, scenes=None):
     """Return (lane, kind, reasons) for a kept lead, or (None, drop_reason, [])."""
     if brand == 'BELLEZE':
         hit = re.search(r'\bbelleze\b', text) and not (
@@ -97,13 +113,24 @@ def classify(brand, url, text):
         hit = re.search(r'\bdella(?:home)?\b', text) and (re.search(DELLA_CONTEXT, text) or re.search(HVAC_SUBS, url, re.I))
     if hit:
         return 'respond', '品牌提及', [f'提到 {brand}']
+    if brand == 'BELLEZE' and re.search(r'\b(ac wall unit|wall unit ac|wall unit air conditioner|wall mounted ac)\b', text):
+        return None, 'noise', []
     if re.search(OFF_TOPIC[0], url, re.I) or re.search(OFF_TOPIC[1], text) or re.search(NOISE, text):
         return None, 'noise', []
     product = re.search(PRODUCT[brand], text)
+    if scenes is None:
+        scenes = scene_tags(brand, text)
+    # Unqualified words such as "defrost" or "electric bill" need HVAC evidence.
     if not product:
-        return None, 'no_product', []
+        specific = set(scenes).intersection({
+            'garage cooling', 'garage heating', 'workshop cooling', 'basement humidity', 'mobile home heating'})
+        hvac = re.search(HVAC_SUBS, url, re.I) or re.search(r'\b(ac|a/c|heating|cooling|heater|thermostat)\b', text)
+        if brand != 'DELLA' or not scenes or not (hvac or specific):
+            return None, 'no_product', []
     rival, pain, intent = re.search(RIVALS[brand], text), re.search(PAIN, text), re.search(INTENT, text)
-    reasons = [f'产品词 {product[0]}']
+    reasons = [f'产品词 {product[0]}'] if product else [f'场景 {scenes[0]}']
+    if not pain and brand == 'DELLA':
+        pain = re.search(r'\b(not heating|no heat|freezing up|iced up|short cycling|too hot|not cooling)\b', text)
     if pain:
         reasons.append(f'问题词 {pain[0]}')
     if intent:
@@ -113,7 +140,7 @@ def classify(brand, url, text):
     if pain:
         return 'opportunity', '痛点', reasons
     if intent or '?' in text:
-        return 'opportunity', '求推荐', reasons if intent else [*reasons, '标题是问句']
+        return 'opportunity', '求推荐', reasons if intent else [*reasons, '含问句']
     return None, 'no_intent', []
 
 
@@ -138,17 +165,18 @@ def read_feed(xml, source, now):
             seen = datetime.fromisoformat(published.replace('Z', '+00:00'))
         except ValueError:
             seen = now
-        if not url or seen < now - timedelta(days=30):
+        if not url or seen.tzinfo is None or seen < now - timedelta(days=30) or seen > now + timedelta(minutes=5):
             stats['dropped'] += 1
             continue
         text = ' '.join(entry.findtext('{*}' + key, '') for key in ('title', 'content', 'summary'))
         text = ' '.join(re.sub('<[^>]*>', ' ', html.unescape(text)).lower().replace('-', ' ').split())
-        lane, kind, reasons = classify(brand, url, text)
+        tags = scene_tags(brand, text)
+        lane, kind, reasons = classify(brand, url, text, tags)
         if not lane:
             stats['dropped'] += 1
             continue
         stats['kept'] += 1
-        leads.append(dict(id=lead_id(url), url=url, brand=brand, lane=lane, kind=kind, why=reasons,
+        leads.append(dict(id=lead_id(url), url=url, brand=brand, lane=lane, kind=kind, why=reasons, tags=tags,
                           source=source, first_seen=now.isoformat(timespec='seconds')))
     return leads, stats
 
@@ -185,7 +213,13 @@ def build(now, history, previous, fetch, reviewed=()):
         if stats['raw']:
             record['last_raw'] = stamp
         for lead in found:
-            if lead['id'] in known or (lead['id'] in leads and not (lead['lane'] == 'respond' != leads[lead['id']]['lane'])):
+            current = leads.get(lead['id'])
+            if current and current['brand'] == lead['brand']:
+                combined = list(dict.fromkeys(current.get('tags', []) + lead['tags']))
+                lead['tags'] = combined
+                if combined:
+                    current['tags'] = combined
+            if lead['id'] in known or (current and (current['lane'] == 'respond' or lead['lane'] != 'respond')):
                 record['duplicate'] += 1
                 continue
             record['added' if lead['lane'] == 'respond' else 'newMarket'] += 1
@@ -202,7 +236,11 @@ def build(now, history, previous, fetch, reviewed=()):
             c['success'] += 1
             for k in ('raw', 'added', 'newMarket'):
                 c[k] += h[k]
-    return dict(version=2, checked=stamp, leads=ordered[-3000:], health=health, days=days,
+    # Market volume must not evict an older confirmed mention.
+    market = [row for row in ordered if row['lane'] == 'opportunity']
+    expired = {row['id'] for row in market[:-3000]}
+    retained = [row for row in ordered if row['id'] not in expired]
+    return dict(version=2, checked=stamp, leads=retained, health=health, days=days,
                 automation=previous.get('automation', []))
 
 

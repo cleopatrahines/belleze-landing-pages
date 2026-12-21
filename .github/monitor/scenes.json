@@ -1,0 +1,58 @@
+{
+  "DELLA": {
+    "制冷与除湿": {
+      "garage cooling": {"label":"车库降温","all":["garage|garages|车库", "cool|cooling|air conditioning|air conditioner|ac|降温|制冷|空调"]},
+      "workshop cooling": {"label":"工作间降温","all":["workshop|workshops|woodshop|工作间|车间|工坊", "cool|cooling|air conditioner|air conditioning|制冷|降温"]},
+      "upstairs too hot": {"label":"楼上过热","all":["upstairs|second floor|top floor|楼上|二楼|顶楼", "too hot|hotter|too warm|won t cool|not cooling|太热|过热|不制冷|降温"]},
+      "basement humidity": {"label":"地下室除湿","all":["basement|地下室", "humidity|humid|dehumidifier|dehumidify|damp|musty|除湿|潮湿|湿度"]},
+      "window AC": {"label":"窗式空调","all":["window ac|window air conditioner|window air conditioners|window heat pump|窗式空调|窗式热泵|窗机"]},
+      "portable air conditioner": {"label":"移动空调","all":["portable ac|portable air conditioner|portable air conditioners|移动空调|移动式空调"]},
+      "AC not cooling": {"label":"制冷失效","all":["not cooling|won t cool|stopped cooling|isn t cooling|blowing warm air|blows hot air|不制冷|停止制冷|制冷不足|局部制冷问题|制冷效果差"]}
+    },
+    "冬季采暖": {
+      "cold climate heat pump": {"label":"低温制热","all":["heat pump|heat pumps|hyper heat|hyperheat|optima|ductless|mini split|热泵|分体机|制热|供暖", "cold climate|cold weather|cold climates|subzero|below zero|extreme cold|low ambient|low temperature|低温|严寒|寒冷|极寒"]},
+      "garage heating": {"label":"车库采暖","all":["garage|garages|车库", "heat|heating|heater|heated|warm|供暖|制热|取暖|采暖"]},
+      "mobile home heating": {"label":"移动房屋采暖","all":["mobile home|manufactured home|trailer home|移动房屋|活动房", "heat|heating|heater|warm|供暖|制热|采暖|取暖"]},
+      "heat pump not heating": {"label":"制热失效","all":["heat pump|heat pumps|heating mode|mini split|ductless|heater|热泵|空调|分体机|制热", "not heating|won t heat|no heat|blows cold air|blowing cold air|stopped heating|不制热|无法制热|制热不足|不供暖"]},
+      "defrost cycle": {"label":"化霜运行","all":["defrost|defrosting|化霜|除霜"]},
+      "backup heat": {"label":"辅助供暖","all":["backup heat|backup heating|auxiliary heat|aux heat|emergency heat|supplemental heat|heat strips|辅助供暖|辅助加热|电辅热|备用供暖"]},
+      "heat pump vs furnace": {"label":"热泵与炉暖","all":["heat pump|heat pumps|热泵", "furnace|furnaces|oil heating|gas heating|gas heat|燃气炉|燃油炉|燃气供暖|燃油供暖"]}
+    },
+    "舒适度与能耗": {
+      "quiet bedroom AC": {"label":"卧室静音","all":["bedroom|bedrooms|卧室", "quiet|quietest|noise|noisy|loud|silent|low noise|静音|噪声|噪音|安静"]},
+      "uneven temperatures": {"label":"房间温差","all":["uneven heating|uneven cooling|uneven temperatures|temperature difference between rooms|hot and cold spots|one room is hotter|冷热不均|温差大|房间温差"]},
+      "AC freezing up": {"label":"空调结冰","all":["freezing up|froze up|iced up|icing up|frozen coil|coil freezing|结冰|结霜"]},
+      "short cycling": {"label":"频繁启停","all":["short cycling|short cycles|keeps cycling|cycles on and off|turning on and off|频繁启停|频繁开关机|反复启停"]},
+      "heating cost": {"label":"供暖成本","all":["heating cost|heating costs|heating bill|heating bills|cost to heat|cost of heating|供暖成本|采暖费用|取暖费用|供暖费用"]},
+      "electric bill": {"label":"用电费用","all":["electric bill|electricity bill|power bill|electric bills|electricity bills|energy bill|energy bills|power consumption|electricity usage|kwh|电费|用电量|耗电量"]}
+    }
+  },
+  "BELLEZE": {
+    "客厅影音与布线": {
+      "low profile TV stand": {"label":"低矮电视柜","all":["tv stand|tv console|media console|media cabinet|entertainment center|电视柜|影音柜", "low profile|low height|low media console|too tall|low tv stand|低矮|超薄|矮柜|太高"]},
+      "TV stand for large TVs": {"label":"大屏电视柜","all":["tv stand|tv console|media console|tv cabinet|entertainment center|电视柜|影音柜|壁炉柜", "75 inch|77 inch|80 inch|82 inch|83 inch|85 inch|86 inch|90 inch|98 inch|100 inch|110 inch|115 inch|75 英寸|77 英寸|83 英寸|85 英寸|98 英寸|100 英寸|large tv|large tvs|big screen|大屏|超大电视"]},
+      "soundbar setup": {"label":"回音壁搭配","all":["soundbar|soundbars|sound bar|回音壁|条形音箱"]},
+      "AV receiver storage": {"label":"影音设备收纳","all":["receiver|avr|av equipment|audio equipment|stereo|音响|接收机|影音设备|功放", "console|cabinet|tv stand|storage|shelves|柜|收纳"]},
+      "cable management": {"label":"线材收纳","all":["cable management|cord management|hide cables|hide wires|hide cords|hiding cables|cable routing|cable clutter|走线|理线|藏线|线材收纳"]},
+      "TV without wall mounting": {"label":"电视免打孔","all":["tv|television|电视", "can t wall mount|cannot wall mount|can t mount|can t be mounted|without wall mounting|no drilling|无法上墙|不能壁挂|无法壁挂|免打孔"]},
+      "fireplace TV wall": {"label":"壁炉影音墙","all":["fireplace|壁炉", "entertainment center|media wall|tv wall|娱乐柜|影音墙|电视墙|整墙"]}
+    },
+    "餐厅与小空间收纳": {
+      "dining room storage": {"label":"餐厅收纳","all":["dining room|dining area|dining table|餐厅|餐桌", "sideboard|credenza|buffet|cabinet|storage|hutch|柜|收纳"]},
+      "sideboard for long wall": {"label":"长墙餐边柜","all":["sideboard|credenza|buffet cabinet|餐边柜", "long wall|wide wall|extra long|wall to wall|长墙|整面墙|超长"]},
+      "entryway storage bench": {"label":"玄关换鞋收纳","all":["entryway bench|entryway storage bench|hall tree|shoe bench|hallway bench|玄关衣帽架|换鞋凳|玄关凳|储物凳"]},
+      "record player stand": {"label":"唱片机收纳","all":["record player|turntable|vinyl records|vinyl storage|record storage|唱片|唱机", "stand|table|console|shelf|shelves|cabinet|storage|sideboard|柜|架|收纳"]},
+      "display cabinet for collectibles": {"label":"藏品展示","all":["collectibles|collection|display case|lego|figurines|figures|藏品|手办|收藏", "cabinet|display|shelves|shelf|bookcase|陈列|展示柜|书架"]},
+      "built in look on a budget": {"label":"平价定制效果","all":["built in|built ins|builtins|built in look|定制|嵌入式", "affordable|budget|cheaper|alternative|alternatives|ikea|cost|报价|成本|预算|平替"]},
+      "small space storage": {"label":"小空间收纳","all":["small space|small apartment|small room|studio apartment|narrow hallway|小户型|小空间|狭窄", "storage|sideboard|cabinet|shelves|bookshelf|收纳|储物柜|书架"]}
+    },
+    "书房与日常使用": {
+      "adjustable bookshelf": {"label":"可调层板书架","all":["bookcase|bookcases|bookshelf|bookshelves|书柜|书架", "adjustable|adjustable shelves|可调|活动层板"]},
+      "home office desk": {"label":"居家办公桌","all":["office desk|computer desk|l shaped desk|desk setup|desk and wall|办公桌|电脑桌|书桌"]},
+      "reading chair": {"label":"阅读椅","all":["reading chair|armchair for reading|lounge chair|阅读椅|阅读与游戏|休闲椅"]},
+      "vanity chair": {"label":"梳妆椅","all":["vanity chair|vanity stool|makeup chair|dressing table chair|梳妆椅|梳妆台布置"]},
+      "plant stand with grow lights": {"label":"补光灯花架","all":["plant stand|plant shelf|plant rack|花架", "grow light|grow lights|led lights|补光灯"]},
+      "AC unit cover": {"label":"户外围栏","all":["ac cover|ac unit cover|air conditioner cover|air conditioner fence|ac enclosure|外机围栏|空调外机罩|外机遮挡"]}
+    }
+  }
+}

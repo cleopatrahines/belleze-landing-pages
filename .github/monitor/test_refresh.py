@@ -42,12 +42,57 @@ class Classify(unittest.TestCase):
     def test_noise_is_dropped(self):
         self.assertIsNone(self.check('BELLEZE', 'What does this bookshelf say about me?')[0])
         self.assertIsNone(self.check('BELLEZE', 'Best budget bookshelf speakers?')[0])
+        self.assertIsNone(self.check('BELLEZE', 'Does anyone have the new Amazon Bookshelf reward?')[0])
+        self.assertIsNone(self.check('BELLEZE', 'Wrong answers only: what does my bookcase tell you?')[0])
+        self.assertEqual(self.check('BELLEZE', 'Which media console will fit my speakers?')[0], 'opportunity')
+
+    def test_scenes_do_not_require_mini_split_or_create_brand_hits(self):
+        cases = [
+            ('DELLA', 'How can I cool my garage?', 'garage cooling'),
+            ('DELLA', 'Need a quiet window AC for my bedroom', 'quiet bedroom AC'),
+            ('DELLA', 'Cold climate heat pump recommendations?', 'cold climate heat pump'),
+            ('DELLA', 'Heat pump not heating', 'heat pump not heating'),
+            ('BELLEZE', 'Need a TV stand for a 75" screen', 'TV stand for large TVs'),
+            ('BELLEZE', 'Which sideboard fits a long wall?', 'sideboard for long wall'),
+            ('BELLEZE', 'Best record player stand for vinyl records?', 'record player stand'),
+        ]
+        for brand, text, term in cases:
+            with self.subTest(term=term):
+                self.assertIn(term, refresh.scene_tags(brand, text))
+                lane, kind, why = self.check(brand, text)
+                self.assertEqual(lane, 'opportunity')
+                self.assertTrue(why)
+        self.assertEqual(self.check('DELLA', 'Heat pump not heating')[1],'痛点')
+        self.assertEqual(self.check('DELLA', 'DELLA window AC not cooling')[0],'respond')
+        self.assertIsNone(self.check('DELLA','Why is my electric bill so high?')[0])
+        self.assertIsNone(self.check('DELLA','Best garage door opener?')[0])
+        self.assertNotIn('garage cooling',refresh.scene_tags('DELLA','Mr Cool in the garage'))
+        self.assertIsNone(self.check('BELLEZE','How to fix a broken AC wall unit?')[0])
 
     def test_product_without_intent_is_dropped(self):
         self.assertEqual(self.check('BELLEZE', 'My bookshelf')[1], 'no_intent')
 
 
 class Build(unittest.TestCase):
+    def test_duplicate_keeps_private_snippet_evidence_once(self):
+        url='https://www.reddit.com/r/hvacadvice/comments/example/'
+        def load(source):
+            text={'DELLA':'DELLA heat pump','DELLA_MARKET':'DELLA heat pump in a cold climate private-example'}
+            return feed([('Question',url,text[source])]) if source in text else feed([])
+        snapshot=refresh.build(NOW,[],{},load)
+        self.assertEqual(len(snapshot['leads']),1)
+        self.assertEqual(snapshot['leads'][0]['tags'],['cold climate heat pump'])
+        self.assertNotIn('private-example',json.dumps(snapshot))
+        self.assertEqual(snapshot['health']['DELLA_MARKET']['duplicate'],1)
+
+    def test_market_backlog_preserves_brand_history(self):
+        def row(n,lane):
+            return dict(id=f'post:{n}',brand='DELLA',lane=lane,first_seen=NOW.isoformat())
+        leads = [row(0,'respond')]+[row(i,'opportunity') for i in range(1,3002)]
+        batch = refresh.build(NOW,[],{'leads':leads},lambda _:feed([]))
+        self.assertEqual(len(batch['leads']),3001)
+        self.assertEqual(batch['leads'][0]['id'],'post:0')
+
     def test_build_keeps_reasons_and_skips_known_history(self):
         xml = feed([('Which credenza for a long wall?', 'https://www.reddit.com/r/HomeDecorating/comments/aaa111/x/', ''),
                     ('Della mini split install', 'https://www.reddit.com/r/hvacadvice/comments/bbb222/x/', ''),
