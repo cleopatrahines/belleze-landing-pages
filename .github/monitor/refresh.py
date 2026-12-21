@@ -24,7 +24,7 @@ MARKET_DAYS = 120
 
 PRODUCT = {
     'DELLA': (r'\b(mini ?splits?|ductless|heat pumps?|air condition(?:ing|ers?)|window ac|portable ac|'
-              r'central ac|ac units?|hvac|garage heaters?|dehumidifiers?)\b'),
+              r'central ac|central air|ac units?|hvac|garage heaters?|dehumidifiers?|rv ac|rooftop ac|ashp)\b'),
     'BELLEZE': (r'\b(tv (?:stand|console|cabinet|wall)s?|media (?:console|cabinet|wall)s?|'
                 r'entertainment (?:center|centre|unit|wall)s?|sideboards?|credenzas?|buffet(?: cabinet)?s?|'
                 r'bookcases?|book ?shel(?:f|ves)|bar cabinets?|display cabinets?|curio(?: cabinet)?s?|'
@@ -46,7 +46,7 @@ PAIN = (r'\b(broke|broken|leak\w*|not cooling|stopped working|error code|warrant
 NOISE = r'book ?shelf speakers?|bookshelf reward|wrong answers only|say about me|judge me|verdict|shelfie|rate my|gleanable|what does (?:my|this)'
 DELLA_CONTEXT = (r'\bdella ?home\b|mini ?split|heat pump|air condition|garage heater|dehumidifier|'
                  r'\b(ac|btu|hvac|ductless|optima|serena|vario|econo|motto|\d{1,2}k)\b')
-HVAC_SUBS = r'/r/(hvac(advice|people)?|diyheatpumps|heatpumps|minisplits|airconditioners)/'
+HVAC_SUBS = r'/r/(hvac(advice|people)?|diyheatpumps|heatpumps|ukheatpumps|minisplits|airconditioners)/'
 OFF_TOPIC = (r'/r/(pauper|magictcg|mtg\w*|modernmagic|yugioh|spikes|edh|sims\d*|thesimscc|victoria3|ubcsauder)/',
              r'\b(deck tech|mana curve|sideboarding|mtg|main ?deck|magic the gathering|pool heat pump|'
              r'heat pump (?:dryer|water heater)|table ?top tv (?:stand|mount))\b')
@@ -167,7 +167,8 @@ def classify(brand, url, text, scenes=None):
 def read_feed(xml, source, now):
     """Yield kept leads and fill per-source counts."""
     brand = source.split('_')[0]
-    stats = dict(raw=0, kept=0, dropped=0)
+    community = FEED_PLAN.get(source, {}).get('community')
+    stats = dict(raw=0, kept=0, dropped=0, outside=0)
     if len(xml) > LIMIT or b'<!DOCTYPE' in xml.upper():
         raise ValueError('Invalid XML')
     root = ET.fromstring(xml.decode('utf-8-sig'))
@@ -190,6 +191,11 @@ def read_feed(xml, source, now):
         if not url or seen.tzinfo is None or seen < now - timedelta(days=30) or seen > now + timedelta(minutes=5):
             stats['dropped'] += 1
             continue
+        # A search constraint alone cannot guarantee that a returned URL is in scope.
+        if community and subreddit(url) != community.lower():
+            stats['outside'] += 1
+            stats['dropped'] += 1
+            continue
         text = ' '.join(entry.findtext('{*}' + key, '') for key in ('title', 'content', 'summary'))
         text = ' '.join(re.sub('<[^>]*>', ' ', html.unescape(text)).lower().replace('-', ' ').split())
         tags = scene_tags(brand, text)
@@ -210,7 +216,7 @@ def scene_coverage(health):
         words = {term.casefold() for group in groups.values() for term in group}
         found = set()
         for name, spec in FEED_PLAN.items():
-            if name.startswith(brand + '_') and health.get(name, {}).get('ok'):
+            if not spec.get('community') and name.startswith(brand + '_') and health.get(name, {}).get('ok'):
                 found.update(t.casefold() for t in re.findall(r'"([^"]+)"', spec['query']))
         result[brand] = dict(covered=len(words & found), total=len(words))
     return result
@@ -225,7 +231,7 @@ def read_sources(fetch, now):
             # Errors may contain the private subscription URL.
             return None
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=6) as pool:
         return zip(SOURCES, list(pool.map(read_one, SOURCES)))
 
 
@@ -259,6 +265,8 @@ def build(now, history, previous, fetch, reviewed=()):
                       raw=0, kept=0, dropped=0, added=0, newMarket=0, duplicate=0, unrelated=0, stale=0, invalid=0)
         if source in FEED_PLAN:
             record['label'] = FEED_PLAN[source]['label']
+            if FEED_PLAN[source].get('community'):
+                record['community'] = FEED_PLAN[source]['community']
         health[source] = record
         if batch is None:
             continue

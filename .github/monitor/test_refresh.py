@@ -105,11 +105,23 @@ class Build(unittest.TestCase):
         mapped=[line.strip() for line in lines if '_ALERT_FEED:' in line]
         expected=[key+'_ALERT_FEED: ${{ secrets.'+key+'_ALERT_FEED }}' for key in refresh.SOURCES]
         self.assertCountEqual(mapped,expected)
-        self.assertEqual(len(set(refresh.SOURCES)),32)
-        self.assertEqual(sum(key.startswith('DELLA') for key in refresh.SOURCES),7)
+        self.assertEqual(len(set(refresh.SOURCES)),52)
+        self.assertEqual(sum(key.startswith('DELLA') for key in refresh.SOURCES),17)
         queries=[rule['query'] for rule in refresh.FEED_PLAN.values()]
         self.assertEqual(len(queries),len(set(queries)))
-        self.assertTrue(all(q.startswith('site:reddit.com ') and 'http' not in q for q in queries))
+        targets=set()
+        for name,rule in refresh.FEED_PLAN.items():
+            community=rule.get('community')
+            prefix=f'site:reddit.com/r/{community}/comments/ ' if community else 'site:reddit.com '
+            self.assertTrue(rule['query'].startswith(prefix))
+            self.assertNotIn('http',rule['query'])
+            if community:
+                brand=name.split('_')[0]
+                self.assertEqual(name,brand+'_SUB_'+community.upper())
+                self.assertIn(f'"{brand}"',rule['query'])
+                targets.add((brand,community.lower()))
+        for brand in ('DELLA','BELLEZE'):
+            self.assertEqual(sum(b==brand for b,_ in targets),10)
         health={k:dict(ok=True) for k in refresh.SOURCES}
         for brand,groups in refresh.SCENES.items():
             phrases={t.lower() for k,v in refresh.FEED_PLAN.items() if k.startswith(brand+'_')
@@ -120,6 +132,29 @@ class Build(unittest.TestCase):
         health['DELLA_ROOM_AC']['ok']=False
         self.assertLess(refresh.scene_coverage(health)['DELLA']['covered'],20)
         self.assertEqual(refresh.scene_coverage(health)['BELLEZE']['covered'],32)
+
+    def test_targeted_feed_rejects_other_subs_including_similar_names(self):
+        source='DELLA_SUB_DIY'
+        title='Google Alert - '+refresh.FEED_PLAN[source]['query']
+        xml=feed([('DELLA heat pump',f'https://www.reddit.com/r/{sub}/comments/p{i}/topic/','')
+                  for i,sub in enumerate(['diy','DIYHeatPumps','HVAC'])], title)
+        leads,stats=refresh.read_feed(xml,source,NOW)
+        self.assertEqual([r['id'] for r in leads],['post:p0'])
+        self.assertEqual((stats['raw'],stats['kept'],stats['outside'],stats['dropped']),(3,1,2,2))
+        with self.assertRaises(ValueError):
+            refresh.read_feed(xml,'DELLA_SUB_HOMEXPERT',NOW)
+
+    def test_cross_feed_duplicates_do_not_add_mentions(self):
+        def fetch(key):
+            title='Google Alert - '+refresh.FEED_PLAN.get(key,{}).get('query','base')
+            entries=[('Which TV stand for a 75 inch TV?', 'https://reddit.com/r/4kTV/comments/post1/original/','')]
+            return feed(entries if key in ('BELLEZE_MARKET','BELLEZE_SUB_4KTV') else [],title)
+        result=refresh.build(NOW,[],{},fetch)
+        self.assertEqual(len(result['leads']),1)
+        self.assertEqual(result['leads'][0]['lane'],'opportunity')
+        self.assertEqual(result['health']['BELLEZE_SUB_4KTV']['duplicate'],1)
+        self.assertEqual(result['health']['BELLEZE_SUB_4KTV']['community'],'4kTV')
+        self.assertEqual(result['health']['BELLEZE_SUB_4KTV']['newMarket'],0)
 
     def test_recheck_removes_only_unrelated_automatic_book_posts(self):
         previous={'leads':[

@@ -110,5 +110,105 @@
   "BELLEZE_BUILT_LOOK": {
     "label": "定制替代与组合柜",
     "query": "site:reddit.com (\"built in cabinets on a budget\" OR \"IKEA BESTA alternative\" OR \"IKEA Besta alternatives\" OR \"built in look\" OR \"DIY built ins\" OR \"faux built ins\" OR \"affordable built ins\" OR \"modular media wall\")"
+  },
+  "DELLA_SUB_GARAGEPORN": {
+    "label": "r/garageporn",
+    "community": "garageporn",
+    "query": "site:reddit.com/r/garageporn/comments/ (\"DELLA\" OR \"dellahome.com\" OR \"mini split\" OR minisplit OR \"heat pump\" OR \"garage AC\" OR \"air conditioner\" OR \"garage heating\" OR \"cool my garage\" OR \"garage heater\")"
+  },
+  "DELLA_SUB_CENTURYHOMES": {
+    "label": "r/centuryhomes",
+    "community": "centuryhomes",
+    "query": "site:reddit.com/r/centuryhomes/comments/ (\"DELLA\" OR \"dellahome.com\" OR \"heat pump\" OR \"mini split\" OR \"air conditioning\" OR \"window AC\" OR \"ductless\" OR \"upstairs too hot\" OR \"central air\")"
+  },
+  "DELLA_SUB_ASKELECTRICIANS": {
+    "label": "r/AskElectricians",
+    "community": "AskElectricians",
+    "query": "site:reddit.com/r/AskElectricians/comments/ (\"DELLA\" OR \"dellahome.com\" OR \"mini split\" OR minisplit OR \"heat pump\" OR \"ductless\" OR \"window AC\" OR \"air conditioner\" OR \"AC unit\")"
+  },
+  "DELLA_SUB_DIY": {
+    "label": "r/DIY",
+    "community": "DIY",
+    "query": "site:reddit.com/r/DIY/comments/ (\"DELLA\" OR \"dellahome.com\" OR \"mini split\" OR minisplit OR \"heat pump\" OR \"ductless\" OR \"garage cooling\" OR \"window AC\" OR \"air conditioner\")"
+  },
+  "DELLA_SUB_UKHEATPUMPS": {
+    "label": "r/ukheatpumps",
+    "community": "ukheatpumps",
+    "query": "site:reddit.com/r/ukheatpumps/comments/ (\"DELLA\" OR \"dellahome.com\" OR \"heat pump\" OR ASHP OR \"air to air\" OR \"defrost cycle\" OR \"short cycling\" OR \"backup heat\" OR \"heating cost\")"
+  },
+  "DELLA_SUB_HOMEGYM": {
+    "label": "r/homegym",
+    "community": "homegym",
+    "query": "site:reddit.com/r/homegym/comments/ (\"DELLA\" OR \"dellahome.com\" OR \"mini split\" OR \"garage cooling\" OR \"garage heating\" OR \"garage AC\" OR \"portable AC\" OR \"air conditioner\" OR \"heat pump\" OR \"cool my garage\")"
+  },
+  "DELLA_SUB_GOLFSIMULATOR": {
+    "label": "r/Golfsimulator",
+    "community": "Golfsimulator",
+    "query": "site:reddit.com/r/Golfsimulator/comments/ (\"DELLA\" OR \"dellahome.com\" OR \"mini split\" OR minisplit OR \"garage heating\" OR \"garage cooling\" OR \"air conditioner\" OR \"portable AC\" OR \"heat pump\")"
+  },
+  "DELLA_SUB_RVLIVING": {
+    "label": "r/RVLiving",
+    "community": "RVLiving",
+    "query": "site:reddit.com/r/RVLiving/comments/ (\"DELLA\" OR \"dellahome.com\" OR \"mini split\" OR minisplit OR \"heat pump\" OR \"portable AC\" OR \"window AC\" OR \"RV AC\" OR \"air conditioner\" OR \"AC not cooling\")"
+  },
+  "DELLA_SUB_GORVING": {
+    "label": "r/GoRVing",
+    "community": "GoRVing",
+    "query": "site:reddit.com/r/GoRVing/comments/ (\"DELLA\" OR \"dellahome.com\" OR \"mini split\" OR minisplit OR \"rooftop AC\" OR \"RV AC\" OR \"heat pump\" OR \"air conditioner\" OR \"portable air conditioner\")"
+  },
+  "DELLA_SUB_HOMEXPERT": {
+    "label": "r/HomeXpert",
+    "community": "HomeXpert",
+    "query": "site:reddit.com/r/HomeXpert/comments/ (\"DELLA\" OR \"dellahome.com\" OR \"mini split\" OR \"ductless\" OR \"heat pump\" OR \"window AC\" OR \"air conditioner\" OR \"portable AC\")"
+  },
+  "BELLEZE_SUB_4KTV": {
+    "label": "r/4kTV",
+    "community": "4kTV",
+    "query": "site:reddit.com/r/4kTV/comments/ (\"BELLEZE\" OR \"belleze.com\" OR \"TV stand\" OR \"media console\" OR \"entertainment center\" OR \"TV cabinet\" OR \"TV unit\" OR \"media wall\" OR \"fireplace TV stand\")"
+  },
+  "BELLEZE_SUB_LGOLED": {
+    "label": "r/LGOLED",
+    "community": "LGOLED",
+    "query": "site:reddit.com/r/LGOLED/comments/ (\"BELLEZE\" OR \"belleze.com\" OR \"TV stand\" OR \"TV console\" OR \"media console\" OR \"TV cabinet\" OR \"entertainment center\" OR \"media wall\" OR \"TV unit\")"
+  },
+  "BELLEZE_SUB_IKEA": {
+    "label": "r/IKEA",
+    "community": "IKEA",
+    "query": "site:reddit.com/r/IKEA/comments/ (\"BELLEZE\" OR \"belleze.com\" OR \"Besta\" OR \"BESTÅ\" OR \"TV stand\" OR \"media console\" OR \"sideboard\" OR \"built ins\" OR \"cabinet wall\" OR \"entertainment center\")"
+  },
+  "BELLEZE_SUB_SOUNDBARS": {
+    "label": "r/Soundbars",
+    "community": "Soundbars",
+    "query": "site:reddit.com/r/Soundbars/comments/ (\"BELLEZE\" OR \"belleze.com\" OR \"TV stand\" OR \"media console\" OR \"TV console\" OR \"media cabinet\" OR \"entertainment center\" OR \"TV cabinet\" OR \"media wall\")"
+  },
+  "BELLEZE_SUB_FIREPLACES": {
+    "label": "r/Fireplaces",
+    "community": "Fireplaces",
+    "query": "site:reddit.com/r/Fireplaces/comments/ (\"BELLEZE\" OR \"belleze.com\" OR \"fireplace TV stand\" OR \"TV stand\" OR \"electric fireplace\" OR \"media wall\" OR \"entertainment center\" OR \"fireplace console\" OR \"fireplace cabinet\")"
+  },
+  "BELLEZE_SUB_MID_CENTURY": {
+    "label": "r/Mid_Century",
+    "community": "Mid_Century",
+    "query": "site:reddit.com/r/Mid_Century/comments/ (\"BELLEZE\" OR \"belleze.com\" OR \"sideboard\" OR \"credenza\" OR \"buffet cabinet\" OR \"TV stand\" OR \"media console\" OR \"bar cabinet\" OR \"display cabinet\" OR \"hutch\")"
+  },
+  "BELLEZE_SUB_AUDIOPHILE": {
+    "label": "r/audiophile",
+    "community": "audiophile",
+    "query": "site:reddit.com/r/audiophile/comments/ (\"BELLEZE\" OR \"belleze.com\" OR \"media console\" OR \"TV stand\" OR \"media cabinet\" OR \"TV console\" OR \"credenza\" OR \"sideboard\" OR \"AV receiver storage\")"
+  },
+  "BELLEZE_SUB_TCLTVS": {
+    "label": "r/tcltvs",
+    "community": "tcltvs",
+    "query": "site:reddit.com/r/tcltvs/comments/ (\"BELLEZE\" OR \"belleze.com\" OR \"TV stand\" OR \"TV console\" OR \"media console\" OR \"TV cabinet\" OR \"entertainment center\" OR \"fireplace stand\" OR \"TV unit\")"
+  },
+  "BELLEZE_SUB_CREATIVEHOMEHACKS": {
+    "label": "r/Creativehomehacks",
+    "community": "Creativehomehacks",
+    "query": "site:reddit.com/r/Creativehomehacks/comments/ (\"BELLEZE\" OR \"belleze.com\" OR \"media wall\" OR \"built ins\" OR \"sideboard\" OR \"credenza\" OR \"TV stand\" OR \"entertainment center\" OR \"modular cabinets\" OR \"fireplace TV stand\")"
+  },
+  "BELLEZE_SUB_APARTMENTLIVING": {
+    "label": "r/Apartmentliving",
+    "community": "Apartmentliving",
+    "query": "site:reddit.com/r/Apartmentliving/comments/ (\"BELLEZE\" OR \"belleze.com\" OR \"TV stand\" OR \"media console\" OR \"sideboard\" OR \"credenza\" OR \"entertainment center\" OR \"buffet cabinet\" OR \"storage cabinet\" OR \"bookcase\")"
   }
 }
