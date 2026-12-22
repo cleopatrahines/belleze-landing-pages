@@ -25,13 +25,13 @@ TARGETS = {(key.split('_')[0], rule['community'].lower()): key
            for key, rule in FEED_PLAN.items() if rule.get('community')}
 
 
-def target_terms(query):
+def target_terms(rule):
     # Community alerts have one OR group, including unquoted ASHP and minisplit.
-    terms = query.split('(', 1)[1].rstrip(')').split(' OR ')
+    terms = rule.get('localTerms') or rule['query'].split('(', 1)[1].rstrip(')').split(' OR ')
     return re.compile(r'\b(?:' + '|'.join(re.escape(t.strip('"').lower()) for t in terms) + r')\b')
 
 
-TERMS = {key: target_terms(FEED_PLAN[key]['query']) for key in TARGETS.values()}
+TERMS = {key: target_terms(FEED_PLAN[key]) for key in TARGETS.values()}
 QUALIFIED = {'品牌提及', '竞品', '痛点', '求推荐'}
 
 PRODUCT = {
@@ -224,7 +224,19 @@ def read_feed(xml, source, now, matches=None):
         raise ValueError('Invalid feed')
     if source in FEED_PLAN:
         title = ' '.join(root.findtext('{*}title', '').split())
-        if not title.endswith(FEED_PLAN[source]['query']):
+        rule = FEED_PLAN[source]
+        if rule.get('localTerms'):
+            # During the in-place migration a cached Atom title can still carry
+            # the old, narrower query. Never accept an arbitrary feed title.
+            legacy = rule['query'] + 'comments/ ("' + '" OR "'.join(rule['localTerms']) + '")'
+            if title.endswith(rule['query']):
+                stats['scope'] = 'community'
+            elif title.endswith(legacy):
+                stats['scope'] = 'legacy'
+            else:
+                raise ValueError('Unexpected community feed')
+            stats['offTopic'] = 0
+        elif not title.endswith(rule['query']):
             raise ValueError('Feed query mismatch')
     leads = []
     for entry in root.findall('{*}entry'):
@@ -246,6 +258,12 @@ def read_feed(xml, source, now, matches=None):
             continue
         title = entry_text(entry, 'title')
         text = ' '.join((title, entry_text(entry, 'content'), entry_text(entry, 'summary'))).strip()
+        if 'scope' in stats and not TERMS[source].search(text):
+            stats['offTopic'] += 1
+            stats['dropped'] += 1
+            if matches is not None:
+                matches.setdefault(source, {})[lead_id(url)] = 'off_topic'
+            continue
         tags = scene_tags(brand, text)
         lane, kind, reasons = classify(brand, url, text, tags, title)
         target = TARGETS.get((brand, subreddit(url)))

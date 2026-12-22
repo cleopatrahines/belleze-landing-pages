@@ -164,51 +164,165 @@
   "BELLEZE_SUB_4KTV": {
     "label": "r/4kTV",
     "community": "4kTV",
-    "query": "site:reddit.com/r/4kTV/comments/ (\"BELLEZE\" OR \"belleze.com\" OR \"TV stand\" OR \"media console\" OR \"entertainment center\" OR \"TV cabinet\" OR \"TV unit\" OR \"media wall\" OR \"fireplace TV stand\")"
+    "query": "site:reddit.com/r/4kTV/",
+    "localTerms": [
+      "BELLEZE",
+      "belleze.com",
+      "TV stand",
+      "media console",
+      "entertainment center",
+      "TV cabinet",
+      "TV unit",
+      "media wall",
+      "fireplace TV stand"
+    ]
   },
   "BELLEZE_SUB_LGOLED": {
     "label": "r/LGOLED",
     "community": "LGOLED",
-    "query": "site:reddit.com/r/LGOLED/comments/ (\"BELLEZE\" OR \"belleze.com\" OR \"TV stand\" OR \"TV console\" OR \"media console\" OR \"TV cabinet\" OR \"entertainment center\" OR \"media wall\" OR \"TV unit\")"
+    "query": "site:reddit.com/r/LGOLED/",
+    "localTerms": [
+      "BELLEZE",
+      "belleze.com",
+      "TV stand",
+      "TV console",
+      "media console",
+      "TV cabinet",
+      "entertainment center",
+      "media wall",
+      "TV unit"
+    ]
   },
   "BELLEZE_SUB_IKEA": {
     "label": "r/IKEA",
     "community": "IKEA",
-    "query": "site:reddit.com/r/IKEA/comments/ (\"BELLEZE\" OR \"belleze.com\" OR \"Besta\" OR \"BESTÅ\" OR \"TV stand\" OR \"media console\" OR \"sideboard\" OR \"built ins\" OR \"cabinet wall\" OR \"entertainment center\")"
+    "query": "site:reddit.com/r/IKEA/",
+    "localTerms": [
+      "BELLEZE",
+      "belleze.com",
+      "Besta",
+      "BESTÅ",
+      "TV stand",
+      "media console",
+      "sideboard",
+      "built ins",
+      "cabinet wall",
+      "entertainment center"
+    ]
   },
   "BELLEZE_SUB_SOUNDBARS": {
     "label": "r/Soundbars",
     "community": "Soundbars",
-    "query": "site:reddit.com/r/Soundbars/comments/ (\"BELLEZE\" OR \"belleze.com\" OR \"TV stand\" OR \"media console\" OR \"TV console\" OR \"media cabinet\" OR \"entertainment center\" OR \"TV cabinet\" OR \"media wall\")"
+    "query": "site:reddit.com/r/Soundbars/",
+    "localTerms": [
+      "BELLEZE",
+      "belleze.com",
+      "TV stand",
+      "media console",
+      "TV console",
+      "media cabinet",
+      "entertainment center",
+      "TV cabinet",
+      "media wall"
+    ]
   },
   "BELLEZE_SUB_FIREPLACES": {
     "label": "r/Fireplaces",
     "community": "Fireplaces",
-    "query": "site:reddit.com/r/Fireplaces/comments/ (\"BELLEZE\" OR \"belleze.com\" OR \"fireplace TV stand\" OR \"TV stand\" OR \"electric fireplace\" OR \"media wall\" OR \"entertainment center\" OR \"fireplace console\" OR \"fireplace cabinet\")"
+    "query": "site:reddit.com/r/Fireplaces/",
+    "localTerms": [
+      "BELLEZE",
+      "belleze.com",
+      "fireplace TV stand",
+      "TV stand",
+      "electric fireplace",
+      "media wall",
+      "entertainment center",
+      "fireplace console",
+      "fireplace cabinet"
+    ]
   },
   "BELLEZE_SUB_MID_CENTURY": {
     "label": "r/Mid_Century",
     "community": "Mid_Century",
-    "query": "site:reddit.com/r/Mid_Century/comments/ (\"BELLEZE\" OR \"belleze.com\" OR \"sideboard\" OR \"credenza\" OR \"buffet cabinet\" OR \"TV stand\" OR \"media console\" OR \"bar cabinet\" OR \"display cabinet\" OR \"hutch\")"
+    "query": "site:reddit.com/r/Mid_Century/",
+    "localTerms": [
+      "BELLEZE",
+      "belleze.com",
+      "sideboard",
+      "credenza",
+      "buffet cabinet",
+      "TV stand",
+      "media console",
+      "bar cabinet",
+      "display cabinet",
+      "hutch"
+    ]
   },
   "BELLEZE_SUB_AUDIOPHILE": {
     "label": "r/audiophile",
     "community": "audiophile",
-    "query": "site:reddit.com/r/audiophile/comments/ (\"BELLEZE\" OR \"belleze.com\" OR \"media console\" OR \"TV stand\" OR \"media cabinet\" OR \"TV console\" OR \"credenza\" OR \"sideboard\" OR \"AV receiver storage\")"
+    "query": "site:reddit.com/r/audiophile/",
+    "localTerms": [
+      "BELLEZE",
+      "belleze.com",
+      "media console",
+      "TV stand",
+      "media cabinet",
+      "TV console",
+      "credenza",
+      "sideboard",
+      "AV receiver storage"
+    ]
   },
   "BELLEZE_SUB_TCLTVS": {
     "label": "r/tcltvs",
     "community": "tcltvs",
-    "query": "site:reddit.com/r/tcltvs/comments/ (\"BELLEZE\" OR \"belleze.com\" OR \"TV stand\" OR \"TV console\" OR \"media console\" OR \"TV cabinet\" OR \"entertainment center\" OR \"fireplace stand\" OR \"TV unit\")"
+    "query": "site:reddit.com/r/tcltvs/",
+    "localTerms": [
+      "BELLEZE",
+      "belleze.com",
+      "TV stand",
+      "TV console",
+      "media console",
+      "TV cabinet",
+      "entertainment center",
+      "fireplace stand",
+      "TV unit"
+    ]
   },
   "BELLEZE_SUB_CREATIVEHOMEHACKS": {
     "label": "r/Creativehomehacks",
     "community": "Creativehomehacks",
-    "query": "site:reddit.com/r/Creativehomehacks/comments/ (\"BELLEZE\" OR \"belleze.com\" OR \"media wall\" OR \"built ins\" OR \"sideboard\" OR \"credenza\" OR \"TV stand\" OR \"entertainment center\" OR \"modular cabinets\" OR \"fireplace TV stand\")"
+    "query": "site:reddit.com/r/Creativehomehacks/",
+    "localTerms": [
+      "BELLEZE",
+      "belleze.com",
+      "media wall",
+      "built ins",
+      "sideboard",
+      "credenza",
+      "TV stand",
+      "entertainment center",
+      "modular cabinets",
+      "fireplace TV stand"
+    ]
   },
   "BELLEZE_SUB_APARTMENTLIVING": {
     "label": "r/Apartmentliving",
     "community": "Apartmentliving",
-    "query": "site:reddit.com/r/Apartmentliving/comments/ (\"BELLEZE\" OR \"belleze.com\" OR \"TV stand\" OR \"media console\" OR \"sideboard\" OR \"credenza\" OR \"entertainment center\" OR \"buffet cabinet\" OR \"storage cabinet\" OR \"bookcase\")"
+    "query": "site:reddit.com/r/Apartmentliving/",
+    "localTerms": [
+      "BELLEZE",
+      "belleze.com",
+      "TV stand",
+      "media console",
+      "sideboard",
+      "credenza",
+      "entertainment center",
+      "buffet cabinet",
+      "storage cabinet",
+      "bookcase"
+    ]
   }
 }

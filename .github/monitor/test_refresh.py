@@ -192,13 +192,18 @@ class Build(unittest.TestCase):
         targets=set()
         for name,rule in refresh.FEED_PLAN.items():
             community=rule.get('community')
-            prefix=f'site:reddit.com/r/{community}/comments/ ' if community else 'site:reddit.com '
+            prefix=f'site:reddit.com/r/{community}/' if community else 'site:reddit.com '
             self.assertTrue(rule['query'].startswith(prefix))
             self.assertNotIn('http',rule['query'])
             if community:
                 brand=name.split('_')[0]
                 self.assertEqual(name,brand+'_SUB_'+community.upper())
-                self.assertIn(f'"{brand}"',rule['query'])
+                if brand == 'BELLEZE':
+                    self.assertEqual(rule['query'], prefix)
+                    self.assertIn(brand, rule['localTerms'])
+                else:
+                    self.assertIn(f'"{brand}"',rule['query'])
+                    self.assertTrue(rule['query'].startswith(prefix+'comments/ '))
                 targets.add((brand,community.lower()))
         for brand in ('DELLA','BELLEZE'):
             self.assertEqual(sum(b==brand for b,_ in targets),10)
@@ -212,6 +217,24 @@ class Build(unittest.TestCase):
         health['DELLA_ROOM_AC']['ok']=False
         self.assertLess(refresh.scene_coverage(health)['DELLA']['covered'],20)
         self.assertEqual(refresh.scene_coverage(health)['BELLEZE']['covered'],32)
+
+    def test_broad_retrieval_keeps_only_matching_products_and_exact_subreddit(self):
+        key = 'BELLEZE_SUB_MID_CENTURY'
+        base = 'https://reddit.com/r/Mid_Century/comments/'
+        items = [('Rug recommendations?',base+'aaa/',''),
+                 ('Looking for a coffee table',base+'bbb/',''),
+                 ('Which credenza for a long wall?',base+'ccc/',''),
+                 ('Need a sideboard',base.replace('Century','CenturyOther')+'ddd/',''),
+                 ('My BELLEZE unit',base+'eee/','')]
+        snap = self.routed({key:items})
+        h = snap['health'][key]
+        self.assertEqual((h['scope'], h['raw'], h['offTopic'], h['outside']), ('community',5,2,1))
+        self.assertEqual((h['added'],h['newMarket'],h['dropped']), (1,1,3))
+        self.assertEqual({l['id'] for l in snap['leads']}, {'post:ccc','post:eee'})
+        previous = 'site:reddit.com/r/Mid_Century/comments/ ("BELLEZE" OR "belleze.com" OR "sideboard" OR "credenza" OR "buffet cabinet" OR "TV stand" OR "media console" OR "bar cabinet" OR "display cabinet" OR "hutch")'
+        self.assertEqual(refresh.read_feed(feed([],previous),key,NOW)[1]['scope'],'legacy')
+        with self.assertRaises(ValueError):
+            refresh.read_feed(feed([], 'Google Alert - site:reddit.com/r/IKEA/'),key,NOW)
 
     def test_targeted_feed_rejects_other_subs_including_similar_names(self):
         source='DELLA_SUB_DIY'
