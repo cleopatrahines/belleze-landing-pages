@@ -146,6 +146,27 @@ def showcase(text):
     return bool(re.search(SHOWCASE, text) and not re.search(BUY, text))
 
 
+def storage_signal(url, text):
+    """Evidence of cabinet use even when no generic product name is present."""
+    if subreddit(url) == 'ikea' or re.search(r'\bikea\b', text):
+        model = re.search(r'\b(ivar|kallax|billy|best[aå])\b', text)
+        if model:
+            model_name = 'IKEA ' + model[0].upper()
+            dimensions = re.search(
+                r'\b\d+(?:\.\d+)?\s*(?:cm|mm|inches|inch|in|")?\s*(?:or|vs\.?|versus|/)\s*'
+                r'\d+(?:\.\d+)?\s*(?:cm|mm|inches|inch|in\b|")', text)
+            if dimensions and re.search(r'\b(books?|shelves|storage|long wall|depth|deep|vinyl|records?|fit)\b', text):
+                return '竞品', [model_name, '收纳尺寸选型', '比较两种尺寸与可用空间']
+            if (re.search(r'\b(honeycomb|paper filling|particle ?board|mdf|cardboard|veneer)\b', text)
+                    and re.search(r'\b(atrocious|flimsy|cheap|disappointed|peeling|swollen|weak|durability|sagging|warped)\b', text)):
+                return '竞品', [model_name, '柜体材质反馈', '填充材料或饰面质量不满']
+    if (re.search(r'\b(tv|television)\b', text) and re.search(r'\bsound ?bar\b', text)
+            and re.search(r'\bfireplace\b', text)
+            and re.search(r'\b(overlap\w*|obstruct\w*|blocks?|blocking|not compatible|not enough clearance)\b', text)):
+        return '痛点', ['壁炉影音布局', '电视、回音壁与壁炉存在安装冲突']
+    return None
+
+
 def classify(brand, url, text, scenes=None, title=''):
     """Return (lane, kind, reasons) for a kept lead, or (None, drop_reason, [])."""
     if brand == 'BELLEZE':
@@ -167,6 +188,16 @@ def classify(brand, url, text, scenes=None, title=''):
         return None, 'noise', []
     if re.search(OFF_TOPIC[0], url, re.I) or re.search(OFF_TOPIC[1], text) or re.search(NOISE, text):
         return None, 'noise', []
+    if brand == 'BELLEZE':
+        signal = storage_signal(url, text)
+        if signal:
+            return 'opportunity', *signal
+        # An existing TV stand can simply describe where speakers are placed.
+        if (re.search(r'\b(?:in front of|height of) (?:my |the )?tv stand\b', text)
+                and re.search(r'\b(?:speakers?|sound ?bar|surrounds?)\b', text)
+                and not re.search(r'\b(?:fit|clearance|blocks?|blocking|too tall|too high|too low|new tv stand|replace|wider|lower)\b', text)
+                and not re.search(PAIN, text)):
+            return None, 'audio_only', []
     product = re.search(PRODUCT[brand], text)
     if not product and brand == 'BELLEZE' and (brand, subreddit(url)) in TARGETS:
         # These terms need the community's furniture context to be unambiguous.
@@ -282,7 +313,8 @@ def read_feed(xml, source, now, matches=None):
             continue
         title = entry_text(entry, 'title')
         text = ' '.join((title, entry_text(entry, 'content'), entry_text(entry, 'summary'))).strip()
-        if 'scope' in stats and not (TERMS[source].search(text) or re.search(PRODUCT[brand], text)):
+        if 'scope' in stats and not (TERMS[source].search(text) or re.search(PRODUCT[brand], text)
+                                     or storage_signal(url, text)):
             stats['offTopic'] += 1
             stats['dropped'] += 1
             if matches is not None:
@@ -366,7 +398,8 @@ def build(now, history, previous, fetch, reviewed=()):
         url = canonical(entry['url'])
         if url and lead_id(url) not in leads and entry['date'] >= cutoff[:10]:
             leads[lead_id(url)] = dict(id=lead_id(url), url=url, brand=entry.get('brand', 'BELLEZE'), lane='opportunity',
-                                       kind='竞品' if entry['kind'] == '竞品讨论' else '求推荐', why=['人工核实'],
+                                       kind={'竞品讨论':'竞品', '痛点':'痛点'}.get(entry['kind'], '求推荐'),
+                                       why=entry.get('why') or ['人工核实'],
                                        source='reviewed', first_seen=entry['date'] + 'T00:00:00+00:00',
                                        title=entry['title'], tags=entry.get('tags', []))
     health = {}

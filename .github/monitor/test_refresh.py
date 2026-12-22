@@ -218,6 +218,52 @@ class Build(unittest.TestCase):
         self.assertLess(refresh.scene_coverage(health)['DELLA']['covered'],20)
         self.assertEqual(refresh.scene_coverage(health)['BELLEZE']['covered'],32)
 
+    def test_ikea_storage_signals_survive_both_filters_without_brand_credit(self):
+        source = 'BELLEZE_SUB_IKEA'
+        base = 'https://reddit.com/r/IKEA/comments/'
+        items = [('Ivar 30cm or 50cm : r/IKEA - Reddit', base+'a1/', 'Long wall, books and vinyl records.'),
+                 ('Has Kallax always had paper filling?', base+'a2/', 'The materials are atrocious.'),
+                 ('IVAR 30cm or 50cm', base+'a3/', 'Colors shown in store'),
+                 ('IKEA Kallax shelf', base+'a4/', 'I like my walnut finish and honeycomb core.'),
+                 ('Bedroom furniture', base+'a5/', 'IKEA solid wood wardrobes, looking for a bed'),
+                 ('BELLEZE and Kallax', base+'a6/', 'Flimsy paper filling')]
+        result = self.routed({source:items})
+        h = result['health'][source]
+        self.assertEqual((h['raw'],h['kept'],h['newMarket'],h['added']),(6,3,2,1))
+        self.assertEqual([(l['id'], l['lane'], l['kind']) for l in result['leads']],
+                         [('post:a1','opportunity','竞品'),('post:a2','opportunity','竞品'),('post:a6','respond','品牌提及')])
+        self.assertIn('收纳尺寸选型', result['leads'][0]['why'])
+        self.assertIn('柜体材质反馈', result['leads'][1]['why'])
+        again = self.routed({source:items},result)
+        self.assertEqual(again['health'][source]['newMarket'],0)
+        self.assertEqual(again['health'][source]['duplicate'],3)
+        self.assertIsNone(refresh.classify('BELLEZE', 'https://reddit.com/r/books/comments/a/',
+                                           'ivar 30cm or 50cm for books')[0])
+
+    def test_layout_conflicts_are_distinct_from_audio_and_mount_advice(self):
+        key = 'BELLEZE_SUB_TCLTVS'
+        url = 'https://reddit.com/r/tcltvs/comments/t1/'
+        snippet = ('85 inch TV purchase',url,'Costco delivered it a couple days ago')
+        full = ('TV mount and soundbar not compatible',url,'The soundbar was overlapping with the fireplace.')
+        reviewed = [dict(date='2026-12-19', url=url, kind='痛点', title='壁炉布局冲突', why=['原帖正文复核'])]
+        known = refresh.build(NOW, [], {}, lambda name: feed([snippet] if name==key else [],
+            refresh.FEED_PLAN.get(name,{}).get('query','base')), reviewed)
+        self.assertEqual(known['leads'][0]['kind'],'痛点')
+        self.assertEqual(known['leads'][0]['why'],['原帖正文复核'])
+        self.assertEqual(known['health'][key]['newMarket'],0)
+        fresh = self.routed({key:[full]})
+        self.assertEqual(fresh['leads'][0]['kind'],'痛点')
+        self.assertEqual(fresh['health'][key]['added'],0)
+        self.assertEqual(self.routed({key:[full]},known)['health'][key]['duplicate'],1)
+        for text in ['Which soundbar do you recommend? Due to the height of my TV stand it is at eye level.',
+                     'Speakers in front of the TV stand. Should I get speaker stands?',
+                     'QM7L stand installation. How do I assemble this stand?',
+                     '85 inch VESA measurement for my TV mount?',
+                     'Bookshelf speakers for PC?']:
+            self.assertIsNone(refresh.classify('BELLEZE',url,text.lower())[0], text)
+        self.assertEqual(refresh.classify('BELLEZE',url,'need a lower tv stand, soundbar is blocking the screen')[0],
+                         'opportunity')
+
     def test_ikea_appliance_is_not_a_furniture_competitor(self):
         key = 'BELLEZE_SUB_IKEA'
         url = 'https://www.reddit.com/r/IKEA/comments/1yqdmm5/'
