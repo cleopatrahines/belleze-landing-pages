@@ -554,6 +554,9 @@ main { max-width: 1320px }
 .table-card { padding: 0; overflow: hidden }
 .table-tools { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 16px; border-bottom: 1px solid var(--line) }
 .table-tools .select { max-width: 100% }
+.subscriptions > .delivery-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 10px 0; font-size: 14px }
+.subscriptions > .delivery-summary strong { min-width: 5.2em }
+.subscriptions > .delivery-summary span { white-space: nowrap }
 .bt { width: 100%; border-collapse: collapse }
 .bt th { text-align: left; font-size: 12px; font-weight: 500; color: var(--text-muted); padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap }
 .bt th button { font-size: 12px; color: var(--text-muted); padding: 0 }
@@ -702,6 +705,11 @@ details[open]::details-content { height: auto }
   .st td[data-label]::before { content: attr(data-label) '：' }
 }
 @media (max-width: 460px) {
+  .subscriptions .table-tools { padding-inline: 0 }
+  .subscriptions .table-tools .seg { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); width: 100% }
+  .subscriptions .table-tools .seg button { padding: 8px 3px }
+  .subscriptions > .delivery-summary { column-gap: 10px; font-size: 13px }
+  .subscriptions > .delivery-summary strong { min-width: 0 }
   .topnav { padding: 10px 12px }
   .nav-link { padding: 6px 5px; font-size: 13px }
   .page-head h1 { font-size: 22px }
