@@ -35,7 +35,7 @@ TERMS = {key: target_terms(FEED_PLAN[key]) for key in TARGETS.values()}
 QUALIFIED = {'品牌提及', '竞品', '痛点', '求推荐'}
 
 PRODUCT = {
-    'DELLA': (r'\b(mini ?splits?|ductless|heat pumps?|air condition(?:ing|ers?)|window ac|portable ac|'
+    'DELLA': (r'\b(mini ?splits?|ductless|heat pumps?|air condition(?:ing|ers?)|window ac|portable (?:ac|aircon)|'
               r'central ac|central air|ac units?|hvac|garage heaters?|dehumidifiers?|rv ac|rooftop ac|ashp)\b'),
     'BELLEZE': (r'\b(tv (?:stand|console|cabinet|wall)s?|media (?:console|cabinet|wall)s?|'
                 r'entertainment (?:center|centre|unit|wall)s?|sideboards?|credenzas?|buffet(?: cabinet)?s?|'
@@ -49,7 +49,7 @@ PRODUCT = {
 }
 RIVALS = {
     'DELLA': r'\b(mr ?cool|senville|daikin|mitsubishi|costway|pioneer|tosot|gree|midea|rovsun|cooper (?:and|&) hunter)\b',
-    'BELLEZE': r'\b(walker edison|sauder|ameriwood|vasagle|nathan james|povison|mopio|ikea|besta|hemnes|billy)\b',
+    'BELLEZE': r'\b(walker edison|sauder|ameriwood|vasagle|nathan james|povison|mopio|castlery|ikea|besta|hemnes|billy)\b',
 }
 INTENT = (r'\b(which|recommend\w*|looking for|should i|vs|versus|worth it|ideas?|opinions?|help|need|budget|'
           r'best|suggestions?|alternatives?|where to buy|thoughts|choose|deciding)\b')
@@ -176,6 +176,9 @@ def classify(brand, url, text, scenes=None, title=''):
         hit = re.search(r'\bdella(?:home)?\b', text) and (re.search(DELLA_CONTEXT, text) or re.search(HVAC_SUBS, url, re.I))
     if hit:
         return 'respond', '品牌提及', [f'提到 {brand}']
+    if (brand == 'DELLA' and re.search(r'\b(?:benefits of|guide to|explaining)\b', title)
+            and re.search(r"\b(?:here are some things|i've seen a whole series|often asked)\b", text)):
+        return None, 'guide', []
     if brand == 'BELLEZE' and re.search(APPLIANCE, text):
         return None, 'appliance', []
     # Google snippets can include unrelated questions from replies. Only apply
@@ -228,9 +231,23 @@ def classify(brand, url, text, scenes=None, title=''):
     rival, pain, intent = re.search(RIVALS[brand], text), re.search(PAIN, text), re.search(INTENT, text)
     request = re.search(BUY, text) or ('?' in text and re.search(QUESTION, text))
     reasons = [f'产品词 {product[0]}'] if product else [f'场景 {scenes[0]}']
+    # A quote request can mention a failure of the old system.
+    if brand == 'DELLA':
+        selection = re.search(
+            r'\b(?:quote\b.{0,60}\breasonable|needing\b.{0,36}\brecs|thinking about replacing|'
+            r'gas backup or skip|any real world experience)\b', title or text)
+        if not selection and 'warranty experience' in title:
+            selection = re.search(r'\b(?:hoping to hear|before buying|which brand)\b', text)
+        if not selection and re.search(r'\blow temp heat pumps?\b', title):
+            selection = re.search(r'\banyone with real experience\b', text)
+        if selection:
+            if rival:
+                return 'opportunity', '竞品', [f'提到 {rival[0]}', *reasons, '选型与报价咨询']
+            return 'opportunity', '求推荐', [*reasons, '选型与报价咨询']
     if not pain and brand == 'DELLA':
         pain = re.search(r'\b(not heating|no heat|freezing up|iced up|short cycling|too hot|not cooling|uneven temperatures|'
-                         r'blows? (?:distinctly )?cold air in heat(?:ing)?|erratic behavio[u]?r|is this (?:noise|sound) normal)\b', text)
+                         r'icing up|staying on past set point|blows? (?:distinctly )?cold air in heat(?:ing)?|'
+                         r'erratic behavio[u]?r|is this (?:noise|sound) normal)\b', text)
     if not intent and brand == 'DELLA':
         intent = re.search(r'\b(advice on (?:size|sizing)|what capacity|what size|how many btus?)\b', text)
     if pain:
@@ -408,6 +425,9 @@ def post_texts(raw, now, stats):
                 raise ValueError
             if not all(isinstance(v, str) for v in row.values()):
                 raise ValueError
+            # Use the published UTC timestamp, never a batch observation date.
+            if re.fullmatch(r'\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC', row['date']):
+                row['date'] = datetime.strptime(row['date'], '%Y-%m-%d %H:%M UTC').date().isoformat()
             if not (re.fullmatch('[a-z0-9]{3,12}', row['id']) and
                     re.fullmatch('[a-zA-Z0-9_]{2,32}', row['sub']) and
                     re.fullmatch(r'\d{4}-\d{2}-\d{2}', row['date']) and
@@ -437,8 +457,13 @@ def post_topics(brand, text):
     topics = {
         'DELLA': {
             '制热异常': r'not heating|no heat|blows? cold|cold air.*heat',
-            '漏水与排水': r'leak|drain|condensate',
-            '结冰与除霜': r'\b(?:froze|frozen|freeze|freezing up|ice[ds]? up|defrost\w*)\b',
+            '漏水与排水': r'\b(?:leaks?|leaking|condensate|drain(?:age)? (?:line|issue|problem))\b',
+            '排水需求': r'\b(?:drain it|self evaporating)\b',
+            '移动空调': r'\bportable (?:ac|aircon|air conditioner)\b',
+            '结冰与除霜': r'\b(?:froze|frozen|freeze|freezing up|icing up|ice[ds]? up|defrost\w*)\b',
+            '温控异常': r'staying on past set point',
+            '报价与替换': r'\b(?:quote|replacing|replacement)\b',
+            '保修体验': r'\bwarranty\b',
             '采暖成本': r'\b(?:heating oil|oil furnace|heating cost[s]?|electricity costs?|electric bills?)\b',
             '噪声与振动': r'noise|noisy|vibrat|humm?ing',
             '容量选择': r'siz(?:e|ing)|\bbtu\b|\bsq ?ft\b',
@@ -449,6 +474,7 @@ def post_topics(brand, text):
             '电视柜选型': r'tv stand|media console|entertainment (?:stand|center)',
             '收纳尺寸': r'\b(?:clearance|shelf depth|fits?|fitting|width|depth)\b',
             '材质与耐用性': r'honeycomb|wood|particle ?board|veneer|sagging',
+            '送货与安装服务': r'\b(?:white glove delivery|assembly included|backordered)\b',
         },
     }
     labels = [label for label, expr in topics[brand].items() if re.search(expr, text)]
@@ -458,12 +484,30 @@ def post_topics(brand, text):
     return list(dict.fromkeys(labels + scene_tags(brand, text)))
 
 
-def analyze_posts(now, brand, raw, candidates, leads, known, previous_ids):
+def analyze_posts(now, brand, raw, candidates, leads, known, previous_ids, supplement=None):
     """Join authorized text while keeping RSS and brand receipts independent."""
     stats = dict(state='ok', candidates=len(candidates), matched=0, matchedExcerpts=0,
                  body=0, excerpt=0, expired=0, invalid=0, qualified=0, added=0,
                  existing=0, beyondTitle=0, excluded=0)
-    for key, row in post_texts(raw, now, stats).items():
+    records = post_texts(raw, now, stats)
+    delta = dict(state='ok', expired=0, invalid=0)
+    extra = post_texts(supplement, now, delta)
+    delta.update(body=0, excerpt=0, duplicate=0, added=0)
+    incoming = set()
+    for key, row in extra.items():
+        previous = records.get(key)
+        if previous and (previous['sub'].lower() != row['sub'].lower()
+                         or previous['format'] == 'body' or row['format'] != 'body'):
+            delta['duplicate'] += 1
+            continue
+        records[key] = row
+        incoming.add(key)
+        delta[row['format']] += 1
+    stats['supplement'] = delta
+    stats['latestPost'] = max((r['date'] for r in records.values()), default=None)
+    if records:
+        stats['state'] = 'partial' if any(s['state'] in ('partial', 'invalid') for s in (delta,stats)) else 'ok'
+    for key, row in records.items():
         form = row['format']
         stats[form] += 1
         if (row['sub'].lower(), key) in candidates:
@@ -488,6 +532,9 @@ def analyze_posts(now, brand, raw, candidates, leads, known, previous_ids):
             continue
         # Emit only fixed labels and configured scenes, never private text.
         why = ['授权正文分析' if form == 'body' else '授权片段分析']
+        if key in incoming:
+            why.append('VOC 补充批次')
+            delta['added'] += int(key not in previous_ids)
         if beyond:
             why.append('仅标题未命中')
         leads[key] = dict(id=key, url=url, brand=brand, lane='opportunity', kind=kind,
@@ -497,7 +544,7 @@ def analyze_posts(now, brand, raw, candidates, leads, known, previous_ids):
     return stats
 
 
-def build(now, history, previous, fetch, reviewed=(), texts=None):
+def build(now, history, previous, fetch, reviewed=(), texts=None, supplements=None):
     stamp = now.isoformat(timespec='seconds')
     known = {lead_id(row['url']) for row in history}
     cutoff = (now - timedelta(days=MARKET_DAYS)).isoformat()
@@ -576,7 +623,7 @@ def build(now, history, previous, fetch, reviewed=(), texts=None):
         health[target]['siteKept'] = sum(kind in QUALIFIED for kind in extra.values())
         health[target]['siteMatches'] = extra
     analysis = {brand:analyze_posts(now, brand, (texts or {}).get(brand), candidates[brand],
-                                    leads, known, previous_ids) for brand in PRODUCT}
+                                    leads, known, previous_ids, (supplements or {}).get(brand)) for brand in PRODUCT}
     ordered = sorted(leads.values(), key=lambda row: row['first_seen'])
     # Per-day counts for the last 28 days, as the source panel shows them.
     days = {d: v for d, v in previous.get('days', {}).items() if d >= (now - timedelta(days=27)).date().isoformat()}
@@ -666,7 +713,8 @@ if __name__ == '__main__':
         print('No collection due. Keeping the existing snapshot.')
         raise SystemExit(0)
     texts = {brand: os.environ.pop(brand + '_POST_TEXTS', '') for brand in PRODUCT}
-    snapshot = build(now, history, previous, download, reviewed, texts)
+    supplements = {brand: os.environ.pop(brand + '_VOC_DELTA', '') for brand in PRODUCT}
+    snapshot = build(now, history, previous, download, reviewed, texts, supplements)
     resolve_titles(snapshot, budget=8)
     record_trigger(snapshot, os.environ)
     print('Post analysis:', snapshot['postAnalysis'])

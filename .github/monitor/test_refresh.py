@@ -96,6 +96,49 @@ class Classify(unittest.TestCase):
 
 
 class AuthorizedText(unittest.TestCase):
+    def test_voc_overlap_and_posted_utc(self):
+        base = [self.row('a11'), self.row('b22',format='excerpt')]
+        delta = [self.row('a11',format='excerpt'), self.row('b22'),
+                 self.row('c33',date='2026-12-16 23:54 UTC',format='excerpt'),
+                 self.row('d44',date='2026-12-16 27:84 UTC'), self.row('e55',date='')]
+        def collect(previous):
+            return refresh.build(NOW, [], previous, lambda _:feed([]),
+                                 texts={'BELLEZE':json.dumps(base)},
+                                 supplements={'BELLEZE':json.dumps(delta)})
+        first = collect({})
+        a = first['postAnalysis']['BELLEZE']
+        self.assertEqual((a['body'],a['excerpt'],a['state']), (2,1,'partial'))
+        d = a['supplement']
+        self.assertEqual((d['added'],d['duplicate'],d['invalid']), (2,1,2))
+        self.assertEqual(first['leads'][0]['first_seen'][:10],'2026-12-16')
+        self.assertEqual(collect(first)['postAnalysis']['BELLEZE']['supplement']['added'],0)
+        self.assertTrue(all(l['lane']=='opportunity' for l in first['leads']))
+        self.assertEqual(sum(r['newMarket']+r['added'] for r in first['health'].values()),0)
+        self.assertNotIn('PRIVATE_TEXT',json.dumps(first))
+
+    def test_voc_rejects_ads_brand_mentions_and_wrong_fields(self):
+        delta = [self.row('a11',title='DELLA heat pump'),self.row('b22',title='Sponsored review'),
+                 self.row('c33',title='My BELLEZE fireplace'),self.row('d44',author='private'),
+                 self.row('e55',title='Castlery review',text='My sideboard with hutch was backordered. Customer service failed to arrange assembly.')]
+        snap = refresh.build(NOW, [], {}, lambda _:feed([]), supplements={'BELLEZE':json.dumps(delta)})
+        self.assertEqual([(l['id'],l['lane'],l['kind']) for l in snap['leads']],[('post:e55','opportunity','竞品')])
+        self.assertIn('送货与安装服务',snap['leads'][0]['tags'])
+        self.assertEqual(snap['postAnalysis']['BELLEZE']['supplement']['invalid'],1)
+
+    def test_voc_purchase_versus_symptom(self):
+        def check(title, body):
+            return refresh.classify('DELLA','https://www.reddit.com/r/heatpumps/comments/test/',
+                                    title+' '+body,title=title)[1]
+        self.assertEqual(check('benefits of dual fuel','here are some things to consider: should i get a heat pump?'), 'guide')
+        self.assertEqual(check('new heat pump quote, is it reasonable?', 'my old ac stopped working'), '求推荐')
+        self.assertEqual(check('needing portable aircon recs','the bedroom is too hot'), '求推荐')
+        self.assertEqual(check('diy heat pump warranty experience','hoping to hear about coverage before buying'), '求推荐')
+        topics = refresh.post_topics('DELLA','portable aircon so i do not need to drain it often')
+        self.assertIn('排水需求',topics)
+        self.assertNotIn('漏水与排水',topics)
+        self.assertEqual(check('heat pump staying on past set point','in heating mode'), '痛点')
+        self.assertEqual(check('heat pump','it is icing up again'), '痛点')
+
     def test_archive_topics_do_not_match_word_fragments(self):
         self.assertEqual(refresh.post_topics('DELLA','heating oil price update'), ['采暖成本'])
         self.assertIn('结冰与除霜',refresh.post_topics('DELLA','the outdoor unit ices up'))
