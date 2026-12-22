@@ -517,6 +517,29 @@ class Build(unittest.TestCase):
         self.assertEqual(sum(h['newMarket'] for h in snap['health'].values()),6)
         self.assertTrue(all(x['lane']=='opportunity' for x in snap['leads']))
 
+    def test_real_alerts_separate_finished_walls_from_planning_and_hvac_failures(self):
+        b='BELLEZE_INTENT_WALL'
+        d='DELLA_INTENT_COLD'
+        wall='https://reddit.com/r/IndianHomeDecor/comments/1yq2bl9/'
+        hvac='https://reddit.com/r/hvacadvice/comments/1yqnxy3/'
+        old={'leads':[dict(brand=brand,source=source,url=url,id=refresh.lead_id(url),title=title,
+                           lane='opportunity',kind='求推荐',first_seen=NOW.isoformat(),why=['旧判断'])
+                      for brand,source,url,title in [('BELLEZE',b,wall,'My finished TV wall'),('DELLA',d,hvac,None)]]}
+        entries={b:[
+            ('My finished TV wall',wall,'I was asking for opinions and now it is finally done'),
+            ('My finished TV wall : r/interiordesignsindia','https://reddit.com/r/interiordesignsindia/comments/1yq281g/','Thoughts on the TV unit placement?'),
+            ('Advice on my asymmetrical fireplace and TV wall for our new home?', 'https://reddit.com/r/InteriorDesignAdvice/comments/1yqfzhk/','Considering this layout')],
+            d:[('Heat pump not working.',hvac,'Filters need changing'),
+               ('Heat pump noise','https://reddit.com/r/heatpumps/comments/1yqhp59/','Started to make a buzzing sound.'),
+               ('New heat pump for winter','https://reddit.com/r/heatpumps/comments/1yqtlh9/','Snow will refreeze in the fan area.')]}
+        result=self.routed(entries,old)
+        self.assertEqual({r['id']:r['kind'] for r in result['leads']},
+                         {'post:1yqfzhk':'求推荐','post:1yqnxy3':'痛点','post:1yqhp59':'痛点','post:1yqtlh9':'痛点'})
+        self.assertEqual(result['health'][d]['newMarket'],2)
+        self.assertEqual(result['health'][b]['newMarket'],1)
+        self.assertEqual(sum(v['added'] for v in result['health'].values()),0)
+        self.assertEqual(self.routed(entries,result)['health'][b]['newMarket'],0)
+
     def test_two_incomplete_summaries_recover_one_market_post(self):
         url = 'https://reddit.com/r/4kTV/comments/abcde/slug/'
         for a,b,product,ask in [

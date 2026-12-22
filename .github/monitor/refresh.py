@@ -131,7 +131,8 @@ def scene_tags(brand, text):
             if all(matches(options) for options in rule['all'])]
 
 
-SHOWCASE = (r'\b(?:found (?:it |this )?(?:on |at |by )?(?:the )?(?:side of (?:the )?road|curb|roadside|dumpster)|'
+SHOWCASE = (r'\b(?:(?:my|our) (?:recently )?finished (?:tv|media|entertainment) (?:wall|unit|center)|'
+            r'found (?:it |this )?(?:on |at |by )?(?:the )?(?:side of (?:the )?road|curb|roadside|dumpster)|'
             r'curb(?:side)? find|thrift (?:store )?find|i (?:made|built|restored|refinished)|'
             r'finally (?:bought|finished|got)|just (?:bought|finished|picked up)|my new (?:sideboard|credenza))\b')
 BUY = (r'\b(?:where (?:can|could|do|did|to)|looking for|recommend(?:ations?)?|suggestions?|'
@@ -256,12 +257,17 @@ def classify(brand, url, text, scenes=None, title=''):
             return 'opportunity', '求推荐', [*reasons, '选型与报价咨询']
     if not pain and brand == 'DELLA':
         pain = re.search(r'\b(not heating|no heat|freezing up|iced up|short cycling|too hot|not cooling|uneven temperatures|'
+                         r'not working|refreez(?:e|es|ing)|buzzing (?:sound|noise)|installed not what was requested|'
                          r'keeps? rattling|rattling noise|unusual noises?|no heating|installation nightmare|'
                          r'continues to run even when|won.t stop running|won.t turn off|won.t defrost|'
                          r'icing up|staying on past set point|blows? (?:distinctly )?cold air in heat(?:ing)?|'
                          r'erratic behavio[u]?r|is this (?:noise|sound) normal)\b', text)
     if not intent and brand == 'DELLA':
         intent = re.search(r'\b(advice on (?:size|sizing)|what capacity|what size|how many btus?)\b', text)
+    if not intent:
+        # The question must come from the post title, not suggested links in the snippet.
+        intent = re.search(r'\b(?:advice on|advice for|what (?:dehumidifier |heat pump |air conditioner )?features are worth paying|'
+                           r'how would you route|what type of media console)\b', title)
     if pain:
         reasons.append(f'问题词 {pain[0]}')
     if intent:
@@ -555,12 +561,12 @@ def post_topics(brand, text):
             '漏水与排水': r'\b(?:leaks?|leaking|condensate|drain(?:age)? (?:line|issue|problem))\b',
             '排水需求': r'\b(?:drain it|self evaporating)\b',
             '移动空调': r'\bportable (?:ac|aircon|air conditioner)\b',
-            '结冰与除霜': r'\b(?:froze|frozen|freeze|freezing up|icing up|ice[ds]? up|defrost\w*)\b',
+            '结冰与除霜': r'\b(?:froze|frozen|freeze|refreez\w*|freezing up|icing up|ice[ds]? up|defrost\w*)\b',
             '温控异常': r'staying on past set point',
             '报价与替换': r'\b(?:quote|replacing|replacement)\b',
             '保修体验': r'\bwarranty\b',
             '采暖成本': r'\b(?:heating oil|oil furnace|heating cost[s]?|electricity costs?|electric bills?)\b',
-            '噪声与振动': r'noise|noisy|vibrat|humm?ing',
+            '噪声与振动': r'noise|noisy|vibrat|humm?ing|buzzing|rattling',
             '容量选择': r'siz(?:e|ing)|\bbtu\b|\bsq ?ft\b',
             '安装与维护': r'install|lineset|line set|motor|disconnect|mounting|disassembly',
         },
@@ -700,6 +706,9 @@ def build(now, history, previous, fetch, reviewed=(), texts=None, supplements=No
         for lead in found:
             current = leads.get(lead['id'])
             if current and current['brand'] == lead['brand'] and current['lane'] == lead['lane']:
+                if (current['lane']=='opportunity' and current.get('source')==source
+                        and record.get('marketOnly') and current['kind']=='求推荐' and lead['kind']=='痛点'):
+                    current.update(kind=lead['kind'], why=lead['why'])
                 if lead.get('evidenceSources') and current['lane']=='opportunity' and current.get('source')!='reviewed':
                     current['evidenceSources'] = lead['evidenceSources']
                     current['snippetCount'] = lead['snippetCount']
