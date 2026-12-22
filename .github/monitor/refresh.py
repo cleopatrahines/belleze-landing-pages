@@ -189,6 +189,9 @@ def classify(brand, url, text, scenes=None, title=''):
     if re.search(OFF_TOPIC[0], url, re.I) or re.search(OFF_TOPIC[1], text) or re.search(NOISE, text):
         return None, 'noise', []
     if brand == 'BELLEZE':
+        if (re.search(r'\bwe built (?:it|this) out\b', text)
+                and re.search(r'\bwould you have done\b', text) and not re.search(PAIN, text)):
+            return None, 'showcase', []
         signal = storage_signal(url, text)
         if signal:
             return 'opportunity', *signal
@@ -226,7 +229,10 @@ def classify(brand, url, text, scenes=None, title=''):
     request = re.search(BUY, text) or ('?' in text and re.search(QUESTION, text))
     reasons = [f'产品词 {product[0]}'] if product else [f'场景 {scenes[0]}']
     if not pain and brand == 'DELLA':
-        pain = re.search(r'\b(not heating|no heat|freezing up|iced up|short cycling|too hot|not cooling|uneven temperatures)\b', text)
+        pain = re.search(r'\b(not heating|no heat|freezing up|iced up|short cycling|too hot|not cooling|uneven temperatures|'
+                         r'blows? (?:distinctly )?cold air in heat(?:ing)?|erratic behavio[u]?r|is this (?:noise|sound) normal)\b', text)
+    if not intent and brand == 'DELLA':
+        intent = re.search(r'\b(advice on (?:size|sizing)|what capacity|what size|how many btus?)\b', text)
     if pain:
         reasons.append(f'问题词 {pain[0]}')
     if intent:
@@ -261,7 +267,7 @@ def entry_time(entry):
     return None
 
 
-def read_feed(xml, source, now, matches=None):
+def read_feed(xml, source, now, matches=None, candidates=None):
     """Yield kept leads and fill per-source counts."""
     brand = source.split('_')[0]
     community = FEED_PLAN.get(source, {}).get('community')
@@ -311,6 +317,9 @@ def read_feed(xml, source, now, matches=None):
             stats['outside'] += 1
             stats['dropped'] += 1
             continue
+        # Include posts discarded by the topic filter. Never join a comment as its parent.
+        if candidates is not None and '/comment/' not in url and subreddit(url):
+            candidates.add((subreddit(url), lead_id(url)))
         title = entry_text(entry, 'title')
         text = ' '.join((title, entry_text(entry, 'content'), entry_text(entry, 'summary'))).strip()
         if 'scope' in stats and not (TERMS[source].search(text) or re.search(PRODUCT[brand], text)
@@ -359,9 +368,9 @@ def read_sources(fetch, now):
     # Bound concurrent requests but merge in source order so deduplication stays stable.
     def read_one(name):
         try:
-            matches = {}
-            leads, stats = read_feed(fetch(name), name, now, matches)
-            return leads, stats, matches
+            matches, candidates = {}, set()
+            leads, stats = read_feed(fetch(name), name, now, matches, candidates)
+            return leads, stats, matches, candidates
         except Exception:
             # Errors may contain the private subscription URL.
             return None
@@ -380,12 +389,124 @@ def stale_recommendation(row):
     return row.get('kind') == '求推荐' and (showcase(title) or bool(re.search(NOISE, title)))
 
 
-def build(now, history, previous, fetch, reviewed=()):
+def post_texts(raw, now, stats):
+    """Accept only dated public post IDs. Never follow links from a payload."""
+    if not raw:
+        stats['state'] = 'missing'
+        return {}
+    try:
+        rows = json.loads(raw)
+        if not isinstance(rows, list) or len(rows) > 500:
+            raise ValueError
+    except (ValueError, TypeError, RecursionError):
+        stats['state'] = 'invalid'
+        return {}
+    records = {}
+    for row in rows:
+        try:
+            if not isinstance(row, dict) or set(row) != {'id','sub','date','title','text','format'}:
+                raise ValueError
+            if not all(isinstance(v, str) for v in row.values()):
+                raise ValueError
+            if not (re.fullmatch('[a-z0-9]{3,12}', row['id']) and
+                    re.fullmatch('[a-zA-Z0-9_]{2,32}', row['sub']) and
+                    re.fullmatch(r'\d{4}-\d{2}-\d{2}', row['date']) and
+                    row['format'] in ('body','excerpt') and len(row['title']) <= 350 and
+                    20 <= len(row['text'].strip()) <= 40000 and
+                    row['text'].strip().lower() != row['title'].strip().lower()):
+                raise ValueError
+            age = (now.date() - datetime.fromisoformat(row['date']).date()).days
+            if age < 0:
+                raise ValueError
+            if age >= MARKET_DAYS:
+                stats['expired'] += 1
+                continue
+        except (TypeError, ValueError):
+            stats['invalid'] += 1
+            continue
+        key = 'post:' + row['id']
+        if key not in records or records[key]['format'] == 'excerpt':
+            records[key] = row
+    if stats['invalid']:
+        stats['state'] = 'partial' if records else 'invalid'
+    return records
+
+
+def post_topics(brand, text):
+    # Labels are selected from a fixed vocabulary, never excerpts.
+    topics = {
+        'DELLA': {
+            '制热异常': r'not heating|no heat|blows? cold|cold air.*heat',
+            '漏水与排水': r'leak|drain|condensate',
+            '结冰与除霜': r'froze|freez|iced? up|ices up|defrost',
+            '噪声与振动': r'noise|noisy|vibrat|humm?ing',
+            '容量选择': r'siz(?:e|ing)|\bbtu\b|\bsq ?ft\b',
+            '安装与维护': r'install|lineset|line set|motor|disconnect|mounting|disassembly',
+        },
+        'BELLEZE': {
+            '壁炉与影音墙': r'fireplace|tv wall|media wall',
+            '电视柜选型': r'tv stand|media console|entertainment (?:stand|center)',
+            '收纳尺寸': r'clearance|shelf depth|fit|width|depth',
+            '材质与耐用性': r'honeycomb|wood|particle ?board|veneer|sagging',
+        },
+    }
+    labels = [label for label, expr in topics[brand].items() if re.search(expr, text)]
+    competitor = re.search(RIVALS[brand], text)
+    if competitor:
+        labels.append('竞品 ' + competitor[0].upper())
+    return list(dict.fromkeys(labels + scene_tags(brand, text)))
+
+
+def analyze_posts(now, brand, raw, candidates, leads, known, previous_ids):
+    """Join authorized text while keeping RSS and brand receipts independent."""
+    stats = dict(state='ok', candidates=len(candidates), matched=0, matchedExcerpts=0,
+                 body=0, excerpt=0, expired=0, invalid=0, qualified=0, added=0,
+                 existing=0, beyondTitle=0, excluded=0)
+    for key, row in post_texts(raw, now, stats).items():
+        form = row['format']
+        stats[form] += 1
+        if (row['sub'].lower(), key) in candidates:
+            stats['matched' if form == 'body' else 'matchedExcerpts'] += 1
+        url = 'https://www.reddit.com/r/' + row['sub'] + '/comments/' + row['id'] + '/'
+        title, body = (re.sub(r'\s+', ' ', row[k].lower().replace('-', ' ')).strip() for k in ('title','text'))
+        text = title + ' ' + body
+        # Only the existing alerts path and confirmed history can supply brand mentions.
+        if (key in known or re.search(r'\b(?:belleze|della(?:home)?)\b', text) or
+                re.search(r'\b(?:sale|sponsored|affiliate links?|my picks|i curated|i did the digging)\b', title)):
+            stats['excluded'] += 1
+            continue
+        lane, kind, _ = classify(brand, url, text, title=title)
+        if lane != 'opportunity':
+            stats['excluded'] += 1
+            continue
+        stats['qualified'] += 1
+        beyond = classify(brand, url, title)[0] is None
+        stats['beyondTitle'] += int(beyond)
+        if key in leads:
+            stats['existing'] += 1
+            continue
+        # Emit only fixed labels and configured scenes, never private text.
+        why = ['授权正文分析' if form == 'body' else '授权片段分析']
+        if beyond:
+            why.append('仅标题未命中')
+        leads[key] = dict(id=key, url=url, brand=brand, lane='opportunity', kind=kind,
+                          why=why, tags=post_topics(brand, text), source='post_text',
+                          first_seen=row['date']+'T00:00:00+00:00')
+        stats['added' if key not in previous_ids else 'existing'] += 1
+    return stats
+
+
+def build(now, history, previous, fetch, reviewed=(), texts=None):
     stamp = now.isoformat(timespec='seconds')
     known = {lead_id(row['url']) for row in history}
     cutoff = (now - timedelta(days=MARKET_DAYS)).isoformat()
     leads = {}
+    previous_ids = set()
     for row in previous.get('leads', []):
+        if row.get('source') == 'post_text':
+            # Rebuild from the current export so that withdrawn records expire.
+            previous_ids.add(row['id'])
+            continue
         if row['lane'] == 'opportunity':
             if row['first_seen'] < cutoff or stale_recommendation(row):
                 continue
@@ -404,6 +525,7 @@ def build(now, history, previous, fetch, reviewed=()):
                                        title=entry['title'], tags=entry.get('tags', []))
     health = {}
     direct, site = {}, {}
+    candidates = {brand:set() for brand in PRODUCT}
     for source, batch in read_sources(fetch, now):
         old = previous.get('health', {}).get(source, {})
         # Field names match what the dashboard's source panel reads.
@@ -417,7 +539,8 @@ def build(now, history, previous, fetch, reviewed=()):
         health[source] = record
         if batch is None:
             continue
-        found, stats, matches = batch
+        found, stats, matches, indexed = batch
+        candidates[source.split('_')[0]].update(indexed)
         for target, hits in matches.items():
             bucket = (direct if target == source else site).setdefault(target, {})
             for key, kind in hits.items():
@@ -437,8 +560,11 @@ def build(now, history, previous, fetch, reviewed=()):
             if lead['id'] in known or (current and (current['lane'] == 'respond' or lead['lane'] != 'respond')):
                 record['duplicate'] += 1
                 continue
-            record['added' if lead['lane'] == 'respond' else 'newMarket'] += 1
-            record['discovery'] = stamp
+            if lead['lane'] == 'opportunity' and lead['id'] in previous_ids:
+                record['duplicate'] += 1
+            else:
+                record['added' if lead['lane'] == 'respond' else 'newMarket'] += 1
+                record['discovery'] = stamp
             leads[lead['id']] = dict(lead, title=leads.get(lead['id'], {}).get('title'))
     for target in TARGETS.values():
         # Same post in several site searches, or later in the direct feed,
@@ -448,6 +574,8 @@ def build(now, history, previous, fetch, reviewed=()):
         health[target]['siteOnly'] = len(extra)
         health[target]['siteKept'] = sum(kind in QUALIFIED for kind in extra.values())
         health[target]['siteMatches'] = extra
+    analysis = {brand:analyze_posts(now, brand, (texts or {}).get(brand), candidates[brand],
+                                    leads, known, previous_ids) for brand in PRODUCT}
     ordered = sorted(leads.values(), key=lambda row: row['first_seen'])
     # Per-day counts for the last 28 days, as the source panel shows them.
     days = {d: v for d, v in previous.get('days', {}).items() if d >= (now - timedelta(days=27)).date().isoformat()}
@@ -464,7 +592,7 @@ def build(now, history, previous, fetch, reviewed=()):
     expired = {row['id'] for row in market[:-3000]}
     retained = [row for row in ordered if row['id'] not in expired]
     return dict(version=2, checked=stamp, leads=retained, health=health, days=days,
-                scene_coverage=scene_coverage(health),
+                scene_coverage=scene_coverage(health), postAnalysis=analysis,
                 automation=previous.get('automation', []))
 
 
@@ -478,8 +606,9 @@ def resolve_titles(snapshot, lookup=None, budget=12):
             return html.unescape(json.load(response)['title']).strip()[:350]
     def parent(row):
         return row['url'].split('/comment/')[0]
-    known = {parent(row): row['title'] for row in snapshot['leads'] if row.get('title')}
-    for row in reversed(snapshot['leads']):
+    public_rows = [r for r in snapshot['leads'] if r.get('source') != 'post_text']
+    known = {parent(row): row['title'] for row in public_rows if row.get('title')}
+    for row in reversed(public_rows):
         link = parent(row)
         if link not in known and budget > 0:
             budget -= 1
@@ -535,8 +664,10 @@ if __name__ == '__main__':
     if not due(now, previous, os.environ):
         print('No collection due. Keeping the existing snapshot.')
         raise SystemExit(0)
-    snapshot = build(now, history, previous, download, reviewed)
+    texts = {brand: os.environ.pop(brand + '_POST_TEXTS', '') for brand in PRODUCT}
+    snapshot = build(now, history, previous, download, reviewed, texts)
     resolve_titles(snapshot, budget=8)
     record_trigger(snapshot, os.environ)
+    print('Post analysis:', snapshot['postAnalysis'])
     Path('feed.json').write_text(json.dumps(snapshot, ensure_ascii=False) + '\n', encoding='utf-8')
     print('Sources:', {k: (v['ok'], v['raw'], v['kept']) for k, v in snapshot['health'].items()})

@@ -58,6 +58,8 @@ jobs:
           fi
       - name: Read Google Alerts
         env:
+          DELLA_POST_TEXTS: ${{ secrets.DELLA_POST_TEXTS }}
+          BELLEZE_POST_TEXTS: ${{ secrets.BELLEZE_POST_TEXTS }}
           TIMER_RUN: ${{ github.event.client_payload.timer_run }}
           TIMER_START: ${{ github.event.client_payload.wait_started }}
           DELLA_ALERT_FEED: ${{ secrets.DELLA_ALERT_FEED }}

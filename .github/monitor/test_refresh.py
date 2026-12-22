@@ -95,6 +95,87 @@ class Classify(unittest.TestCase):
         self.assertEqual(self.check('BELLEZE','My BELLEZE bookshelf',url)[0],'respond')
 
 
+class AuthorizedText(unittest.TestCase):
+    def row(self, post='abc', **overrides):
+        base = dict(id=post, date='2026-12-19', sub='tcltvs', title='My latest setup',
+                    text='The soundbar is overlapping the fireplace and the TV mount is not compatible. PRIVATE_TEXT',
+                    format='body')
+        return {**base, **overrides}
+
+    def collect(self, texts, previous=None, history=None, entries=None):
+        def fetch(key):
+            title = refresh.FEED_PLAN.get(key, {}).get('query', 'base')
+            return feed((entries or {}).get(key, []), title)
+        return refresh.build(NOW, history or [], previous or {}, fetch, texts=texts)
+
+    def test_matching_precedes_topic_filter_but_preserves_rss_and_mention_totals(self):
+        entries = {'BELLEZE_SUB_TCLTVS':[('Got my TV!', 'https://reddit.com/r/tcltvs/comments/abc/slug/', '')],
+                   'DELLA_MARKET':[('New room', 'https://reddit.com/r/HVAC/comments/def/slug/', '')]}
+        texts = {'BELLEZE':json.dumps([self.row(), self.row()]),
+                 'DELLA':json.dumps([self.row('def',sub='hvac',text='Which heat pump can heat my garage in winter?')])}
+        snap = self.collect(texts, entries=entries)
+        self.assertEqual(snap['health'],self.collect({},entries=entries)['health'])
+        self.assertEqual(len(snap['leads']),2)
+        for b in texts:
+            stats = snap['postAnalysis'][b]
+            self.assertEqual((stats['body'], stats['matched'], stats['added'], stats['beyondTitle']), (1,1,1,1))
+        self.assertTrue(all(l['lane']=='opportunity' and l['source']=='post_text' for l in snap['leads']))
+        self.assertEqual({l['kind'] for l in snap['leads']},{'痛点','求推荐'})
+        refresh.resolve_titles(snap, lambda _: 'should never be used')
+        for phrase in ['PRIVATE_TEXT','My latest setup','should never be used','Which heat pump']:
+            self.assertNotIn(phrase,json.dumps(snap))
+        again = self.collect(texts,snap,entries=entries)
+        self.assertEqual(again['leads'],snap['leads'])
+        self.assertTrue(all(s['added']==0 for s in again['postAnalysis'].values()))
+        self.assertEqual(self.collect({},again,entries=entries)['leads'],[])
+
+    def test_no_cross_community_comment_or_brand_promotion(self):
+        rows = [self.row('aaa',text='BELLEZE TV stand arrived damaged'),
+                self.row('bbb',text='My DELLA heat pump will not work'),
+                self.row('ccc',sub='ikea',format='excerpt'), self.row('ddd')]
+        entries = {'BELLEZE_MARKET':[('TV', 'https://reddit.com/r/tcltvs/comments/ccc/slug/', ''),
+                                     ('TV', 'https://reddit.com/r/tcltvs/comments/ddd/slug/reply/', '')]}
+        snap = self.collect({'BELLEZE':json.dumps(rows)},entries=entries)
+        stats = snap['postAnalysis']['BELLEZE']
+        self.assertEqual((stats['body'],stats['excerpt'],stats['matched'],stats['matchedExcerpts']), (3,1,0,0))
+        self.assertEqual({l['id'] for l in snap['leads']},{'post:ccc','post:ddd'})
+        self.assertTrue(all(l['lane']=='opportunity' for l in snap['leads']))
+
+    def test_hvac_symptoms_and_completed_media_wall(self):
+        rows = [self.row('hv1', sub='hvac', text='Heat pump blows cold air in heating mode.'),
+                self.row('hv2', sub='hvac', text='Advice on sizing a mini split for a garage.'),
+                self.row('hv3', sub='hvac', text='Pioneer mini split noise. Is this sound normal?')]
+        finished = self.row('tv1', text='We built it out for the fireplace TV wall. Would you have done this?')
+        snap = self.collect({'DELLA':json.dumps(rows),'BELLEZE':json.dumps([finished])})
+        self.assertEqual({r['id']:r['kind'] for r in snap['leads']},
+                         {'post:hv1':'痛点','post:hv2':'求推荐','post:hv3':'竞品'})
+
+    def test_prefer_confirmed_history_and_live_source(self):
+        first = self.collect({'BELLEZE':json.dumps([self.row()])})
+        url = 'https://www.reddit.com/r/tcltvs/comments/abc/'
+        texts = {'BELLEZE':json.dumps([self.row()])}
+        self.assertFalse(self.collect(texts,history=[dict(url=url)])['leads'])
+        entries = {'BELLEZE_MARKET':[('Which TV stand should I buy?',url,'')]}
+        after = self.collect(texts,first,entries=entries)
+        self.assertEqual(after['health']['BELLEZE_MARKET']['newMarket'],0)
+        self.assertEqual(after['leads'][0]['source'],'BELLEZE_MARKET')
+        self.assertEqual(len(after['leads']),1)
+        brand = self.collect(texts,first,entries={'BELLEZE':[('BELLEZE TV stand',url,'')]})
+        self.assertEqual(brand['leads'][0]['lane'],'respond')
+        self.assertEqual(brand['health']['BELLEZE']['added'],1)
+
+    def test_private_source_failures_do_not_break_rss(self):
+        bad = [self.row(sub='bad/../../'),self.row(id='xx#secret'),self.row(format='comment'),
+               self.row(author='PRIVATE_NAME'),self.row(date='2026-12-21'),self.row(date='2020-11-01')]
+        snap = self.collect({'BELLEZE':json.dumps(bad),'DELLA':'PRIVATE_ERROR'})
+        self.assertEqual(snap['postAnalysis']['BELLEZE']['invalid'],5)
+        self.assertEqual(snap['postAnalysis']['BELLEZE']['expired'],1)
+        self.assertEqual(snap['postAnalysis']['DELLA']['state'],'invalid')
+        self.assertEqual(sum(s['ok'] for s in snap['health'].values()),52)
+        self.assertFalse(snap['leads'])
+        self.assertNotIn('PRIVATE', json.dumps(snap))
+
+
 class Timer(unittest.TestCase):
     def test_timer_receipt_replay_and_backup(self):
         env = dict(GITHUB_EVENT_NAME='repository_dispatch', GITHUB_RUN_ID='901',
