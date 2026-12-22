@@ -218,6 +218,20 @@ class Build(unittest.TestCase):
         self.assertLess(refresh.scene_coverage(health)['DELLA']['covered'],20)
         self.assertEqual(refresh.scene_coverage(health)['BELLEZE']['covered'],32)
 
+    def test_ikea_appliance_is_not_a_furniture_competitor(self):
+        key = 'BELLEZE_SUB_IKEA'
+        url = 'https://www.reddit.com/r/IKEA/comments/1yqdmm5/'
+        title = 'How do I remove this glass above the salad drawer?'
+        old = dict(id='post:1yqdmm5', url=url, title=title, brand='BELLEZE', lane='opportunity',
+                   kind='竞品', first_seen=NOW.isoformat(), source=key)
+        items = [(title, url, 'IKEA built in fridge has a leak'),
+                 ('IKEA built in speaker problems?',url.replace('1yqdmm5','a2'), ''),
+                 ('Which IKEA built in cabinets for a media wall?',url.replace('1yqdmm5','a3'),''),
+                 ('BELLEZE sideboard by the built in fridge',url.replace('1yqdmm5','a4'),'')]
+        snap = self.routed({key:items}, {'leads':[old]})
+        self.assertEqual({l['id']:l['kind'] for l in snap['leads']}, {'post:a3':'竞品','post:a4':'品牌提及'})
+        self.assertEqual(snap['health'][key]['offTopic'],2)
+
     def test_google_epoch_placeholders_do_not_hide_real_leads_or_override_valid_dates(self):
         key = 'BELLEZE_SUB_MID_CENTURY'
         base = 'https://reddit.com/r/Mid_Century/comments/'

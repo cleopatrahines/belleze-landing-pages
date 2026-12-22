@@ -40,7 +40,8 @@ PRODUCT = {
     'BELLEZE': (r'\b(tv (?:stand|console|cabinet|wall)s?|media (?:console|cabinet|wall)s?|'
                 r'entertainment (?:center|centre|unit|wall)s?|sideboards?|credenzas?|buffet(?: cabinet)?s?|'
                 r'bookcases?|book ?shel(?:f|ves)|bar cabinets?|display cabinets?|curio(?: cabinet)?s?|'
-                r'storage cabinets?|wall units?|fireplace (?:tv|console|stand|cabinet)s?|built ?ins?|'
+                r'storage cabinets?|wall units?|fireplace (?:tv|console|stand|cabinet)s?|built ?ins|'
+                r'built ?in (?:cabinets?|shelves|shelving|storage|entertainment centers?|media walls?)|'
                 r'modular (?:furniture|storage|cabinets?|sideboards?)|buffet tables?|ikea best[aå]|'
                 r'(?:arched|fluted|reeded|curved|glass door|wood door|bar|buffet) cabinets?|tv units?|'
                 r'entertainment stands?|media units?|av receiver storage|dining room storage|(?:buffet|bar|china|dining) hutch(?:es)?|'
@@ -56,6 +57,7 @@ PAIN = (r'\b(broke|broken|leak\w*|not cooling|stopped working|error code|warrant
         r'missing (?:parts?|pieces?)|damaged|wobbl\w*|customer service|never shuts off|cutting out|'
         r'issues?|problems?|cracked|sagging)\b')
 NOISE = r'book ?shelf speakers?|bookshelf reward|wrong answers only|say about me|judge me|verdict|shelfie|rate my|gleanable|what does (?:my|this)'
+APPLIANCE = r'\b(?:salad|crisper|vegetable) (?:drawers?|bins?)\b|\bbuilt ?in (?:fridge|refrigerator|freezer|dishwasher|oven|microwave)s?\b'
 DELLA_CONTEXT = (r'\bdella ?home\b|mini ?split|heat pump|air condition|garage heater|dehumidifier|'
                  r'\b(ac|btu|hvac|ductless|optima|serena|vario|econo|motto|\d{1,2}k)\b')
 HVAC_SUBS = r'/r/(hvac(advice|people)?|diyheatpumps|heatpumps|ukheatpumps|minisplits|airconditioners)/'
@@ -153,6 +155,8 @@ def classify(brand, url, text, scenes=None, title=''):
         hit = re.search(r'\bdella(?:home)?\b', text) and (re.search(DELLA_CONTEXT, text) or re.search(HVAC_SUBS, url, re.I))
     if hit:
         return 'respond', '品牌提及', [f'提到 {brand}']
+    if brand == 'BELLEZE' and re.search(APPLIANCE, text):
+        return None, 'appliance', []
     # Google snippets can include unrelated questions from replies. Only apply
     # the showcase veto to posts, never to a comment under someone else's title.
     if brand == 'BELLEZE' and '/comment/' not in url and showcase(title or text) and not re.search(PAIN, text):
@@ -336,10 +340,12 @@ def read_sources(fetch, now):
 
 def stale_recommendation(row):
     if (row.get('source') == 'reviewed' or row.get('brand') != 'BELLEZE' or
-            row.get('kind') != '求推荐' or not row.get('title') or '/comment/' in row['url']):
+            not row.get('title') or '/comment/' in row['url']):
         return False
     title = row['title'].lower().replace('-', ' ')
-    return showcase(title) or bool(re.search(NOISE, title))
+    if re.search(APPLIANCE, title):
+        return True
+    return row.get('kind') == '求推荐' and (showcase(title) or bool(re.search(NOISE, title)))
 
 
 def build(now, history, previous, fetch, reviewed=()):
