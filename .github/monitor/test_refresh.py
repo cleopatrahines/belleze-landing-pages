@@ -218,6 +218,33 @@ class Build(unittest.TestCase):
         self.assertLess(refresh.scene_coverage(health)['DELLA']['covered'],20)
         self.assertEqual(refresh.scene_coverage(health)['BELLEZE']['covered'],32)
 
+    def test_google_epoch_placeholders_do_not_hide_real_leads_or_override_valid_dates(self):
+        key = 'BELLEZE_SUB_MID_CENTURY'
+        base = 'https://reddit.com/r/Mid_Century/comments/'
+        title = 'Google Alert - ' + refresh.FEED_PLAN[key]['query']
+        epoch = '1970-01-01T00:00:00Z'
+        entries = [('Which credenza?',base+'a1/',''),('Rug recommendations?',base+'a2/',''),
+                   ('Florence KNOLL walnut credenza…found on side of the road',base+'a3/','Any thoughts?'),
+                   ('Which sideboard?',base.replace('Century','CenturyOther')+'a4/','')]
+        xml = feed(entries,title).decode().replace('2026-12-20T10:00:00Z',epoch).replace(
+            '</published>',f'</published><updated>{epoch}</updated>')
+        leads, stats = refresh.read_feed(xml.encode(),key,NOW)
+        self.assertEqual((stats['unknownTime'],stats['offTopic'],stats['outside'],stats['rejected']), (4,1,1,1))
+        self.assertEqual((stats['kept'],stats['dropped']), (1,3))
+        self.assertTrue(leads[0]['unknownTime'])
+        self.assertEqual(leads[0]['first_seen'], NOW.isoformat(timespec='seconds'))
+        for field, date, reason in [('updated','2026-09-01T00:00:00Z','stale'),
+                                    ('published','2026-08-01T00:00:00Z','stale'),
+                                    ('published','2026-12-21T01:00:00Z','invalid'),
+                                    ('published','2026-12-20T01:00:00','invalid'),
+                                    ('published','not-a-date','invalid')]:
+            changed = xml.replace(f'<{field}>{epoch}',f'<{field}>{date}')
+            leads, stats = refresh.read_feed(changed.encode(),key,NOW)
+            self.assertEqual(leads, [])
+            self.assertEqual(stats[reason], 4)
+        dated = xml.replace(f'<updated>{epoch}', '<updated>2026-12-19T03:00:00Z')
+        self.assertEqual(refresh.read_feed(dated.encode(),key,NOW)[1]['unknownTime'],0)
+
     def test_broad_retrieval_keeps_only_matching_products_and_exact_subreddit(self):
         key = 'BELLEZE_SUB_MID_CENTURY'
         base = 'https://reddit.com/r/Mid_Century/comments/'

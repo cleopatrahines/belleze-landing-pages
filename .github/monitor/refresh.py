@@ -212,11 +212,25 @@ def entry_text(entry, key):
     return ' '.join(re.sub('<[^>]*>', ' ', value).lower().replace('-', ' ').split())
 
 
+def entry_time(entry):
+    """Google Alerts may put the Unix epoch in BOTH Atom date fields."""
+    for field in ('published', 'updated'):
+        value = entry.findtext('{*}' + field, '').strip()
+        if not value:
+            continue
+        stamp = datetime.fromisoformat(value.replace('Z', '+00:00'))
+        if stamp.tzinfo is None:
+            raise ValueError('Missing timezone')
+        if stamp != datetime(1970, 1, 1, tzinfo=timezone.utc):
+            return stamp
+    return None
+
+
 def read_feed(xml, source, now, matches=None):
     """Yield kept leads and fill per-source counts."""
     brand = source.split('_')[0]
     community = FEED_PLAN.get(source, {}).get('community')
-    stats = dict(raw=0, kept=0, dropped=0, outside=0)
+    stats = dict(raw=0, kept=0, dropped=0, outside=0, invalid=0, stale=0, unknownTime=0, rejected=0)
     if len(xml) > LIMIT or b'<!DOCTYPE' in xml.upper():
         raise ValueError('Invalid XML')
     root = ET.fromstring(xml.decode('utf-8-sig'))
@@ -242,15 +256,21 @@ def read_feed(xml, source, now, matches=None):
     for entry in root.findall('{*}entry'):
         stats['raw'] += 1
         link = entry.find('{*}link')
-        url = canonical(link.get('href', '')) if link is not None else None
-        published = entry.findtext('{*}published') or entry.findtext('{*}updated') or ''
         try:
-            seen = datetime.fromisoformat(published.replace('Z', '+00:00'))
+            url = canonical(link.get('href', '')) if link is not None else None
+            seen = entry_time(entry)
         except ValueError:
-            seen = now
-        if not url or seen.tzinfo is None or seen < now - timedelta(days=30) or seen > now + timedelta(minutes=5):
+            url = None
+        if not url or (seen and seen > now + timedelta(minutes=5)):
+            stats['invalid'] += 1
             stats['dropped'] += 1
             continue
+        if seen and seen < now - timedelta(days=30):
+            stats['stale'] += 1
+            stats['dropped'] += 1
+            continue
+        if seen is None:
+            stats['unknownTime'] += 1
         # A search constraint alone cannot guarantee that a returned URL is in scope.
         if community and subreddit(url) != community.lower():
             stats['outside'] += 1
@@ -258,7 +278,7 @@ def read_feed(xml, source, now, matches=None):
             continue
         title = entry_text(entry, 'title')
         text = ' '.join((title, entry_text(entry, 'content'), entry_text(entry, 'summary'))).strip()
-        if 'scope' in stats and not TERMS[source].search(text):
+        if 'scope' in stats and not (TERMS[source].search(text) or re.search(PRODUCT[brand], text)):
             stats['offTopic'] += 1
             stats['dropped'] += 1
             if matches is not None:
@@ -275,11 +295,14 @@ def read_feed(xml, source, now, matches=None):
             if lane or key not in hits:
                 hits[key] = kind
         if not lane:
+            stats['rejected'] += 1
             stats['dropped'] += 1
             continue
         stats['kept'] += 1
         leads.append(dict(id=lead_id(url), url=url, brand=brand, lane=lane, kind=kind, why=reasons, tags=tags,
                           source=source, first_seen=now.isoformat(timespec='seconds')))
+        if seen is None:
+            leads[-1]['unknownTime'] = True
     return leads, stats
 
 
@@ -361,7 +384,8 @@ def build(now, history, previous, fetch, reviewed=()):
             for key, kind in hits.items():
                 if key not in bucket or kind in QUALIFIED:
                     bucket[key] = kind
-        record.update(stats, ok=True, success=stamp, fails=0, unrelated=stats['dropped'])
+        record.update(stats, ok=True, success=stamp, fails=0,
+                      unrelated=stats['rejected'] + stats.get('offTopic', 0) + stats['outside'])
         if stats['raw']:
             record['last_raw'] = stamp
         for lead in found:
