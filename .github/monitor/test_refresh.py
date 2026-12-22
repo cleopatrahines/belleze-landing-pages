@@ -517,6 +517,16 @@ class Build(unittest.TestCase):
                           'DELLA_INTENT_GARAGE':[('My setup',url,'heat pump')]})
         self.assertFalse(snap['leads'])
 
+    def test_market_scenes_do_not_change_confirmed_brand_tags(self):
+        url = 'https://reddit.com/r/DIY/comments/foo1/topic/'
+        brand = ('DELLA heat pump', url, '')
+        scene = ('Which cold climate heat pump?', url, 'Need new equipment for cold weather')
+        old = self.routed({'DELLA':[brand]})
+        after = self.routed({'DELLA':[brand], 'DELLA_INTENT_COLD':[scene]})
+        self.assertTrue(self.routed({'DELLA_INTENT_COLD':[scene]})['leads'][0]['tags'])
+        self.assertEqual(after['leads'], old['leads'])
+        self.assertEqual(after['health']['DELLA_INTENT_COLD']['duplicate'],1)
+
     def test_duplicate_excerpts_and_unrelated_ids_are_not_combined(self):
         a,b='BELLEZE_INTENT_HEIGHT','BELLEZE_INTENT_PAIR'
         url='https://reddit.com/r/IKEA/comments/abc1/test/'

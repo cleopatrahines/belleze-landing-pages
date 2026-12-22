@@ -679,10 +679,13 @@ def build(now, history, previous, fetch, reviewed=(), texts=None, supplements=No
             record['last_raw'] = stamp
         for lead in found:
             current = leads.get(lead['id'])
-            if current and current['brand'] == lead['brand']:
+            if current and current['brand'] == lead['brand'] and current['lane'] == lead['lane']:
                 if lead.get('evidenceSources') and current['lane']=='opportunity' and current.get('source')!='reviewed':
                     current['evidenceSources'] = lead['evidenceSources']
                     current['snippetCount'] = lead['snippetCount']
+                    if current['kind']=='求推荐' and lead['kind'] in ('竞品','痛点'):
+                        current['kind'] = lead['kind']
+                        current['why'] = lead['why']
                     current['why'] = list(dict.fromkeys([*current.get('why', []), '多摘要合并']))
                 combined = list(dict.fromkeys(current.get('tags', []) + lead['tags']))
                 lead['tags'] = combined
