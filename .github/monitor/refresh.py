@@ -61,7 +61,7 @@ APPLIANCE = r'\b(?:salad|crisper|vegetable) (?:drawers?|bins?)\b|\bbuilt ?in (?:
 DELLA_CONTEXT = (r'\bdella ?home\b|mini ?split|heat pump|air condition|garage heater|dehumidifier|'
                  r'\b(ac|btu|hvac|ductless|optima|serena|vario|econo|motto|\d{1,2}k)\b')
 HVAC_SUBS = r'/r/(hvac(advice|people)?|diyheatpumps|heatpumps|ukheatpumps|minisplits|airconditioners)/'
-OFF_TOPIC = (r'/r/(pauper|magictcg|mtg\w*|modernmagic|yugioh|spikes|edh|sims\d*|thesimscc|victoria3|ubcsauder)/',
+OFF_TOPIC = (r'/r/(pauper|magictcg|mtg\w*|\w+mtg|custommagic|modernmagic|yugioh|spikes|\w*edh|sims\d*|thesimscc|victoria3|ubcsauder)/',
              r'\b(deck tech|mana curve|sideboarding|mtg|main ?deck|magic the gathering|pool heat pump|'
              r'heat pump (?:dryer|water heater)|table ?top tv (?:stand|mount))\b')
 
@@ -148,10 +148,14 @@ def showcase(text):
 
 def storage_signal(url, text):
     """Evidence of cabinet use even when no generic product name is present."""
-    if subreddit(url) == 'ikea' or re.search(r'\bikea\b', text):
+    if subreddit(url) in ('ikea','ikeahacks','ikeapcstations') or re.search(r'\bikea\b', text):
         model = re.search(r'\b(ivar|kallax|billy|best[aå])\b', text)
         if model:
             model_name = 'IKEA ' + model[0].upper()
+            if (re.search(r'\b(?:drill(?:ing)?|anchor(?:ing)?|screw(?:ing)?)\b', text)
+                    and re.search(r'\b(?:mounting|support|weight|load|hold|cable management)\b', text)
+                    and re.search(r'\b(?:can i|planning|how|safe|will it|anyone|recommend\w*)\b|\?', text)):
+                return '竞品', [model_name, '柜体固定与承重', '钻孔、安装或走线咨询']
             dimensions = re.search(
                 r'\b\d+(?:\.\d+)?\s*(?:cm|mm|inches|inch|in|")?\s*(?:or|vs\.?|versus|/)\s*'
                 r'\d+(?:\.\d+)?\s*(?:cm|mm|inches|inch|in\b|")', text)
@@ -160,6 +164,9 @@ def storage_signal(url, text):
             if (re.search(r'\b(honeycomb|paper filling|particle ?board|mdf|cardboard|veneer)\b', text)
                     and re.search(r'\b(atrocious|flimsy|cheap|disappointed|peeling|swollen|weak|durability|sagging|warped)\b', text)):
                 return '竞品', [model_name, '柜体材质反馈', '填充材料或饰面质量不满']
+    if (re.search(r'\bsound ?bar\b', text) and re.search(r'\b(tv|television)\b', text)
+            and re.search(r'\b(?:blocks?|blocking|obscures?|covering)\b.{0,25}\b(?:screen|tv|bottom of|sensor)\b', text)):
+        return '痛点', ['影音柜摆放', '回音壁遮挡电视']
     if (re.search(r'\b(tv|television)\b', text) and re.search(r'\bsound ?bar\b', text)
             and re.search(r'\bfireplace\b', text)
             and re.search(r'\b(overlap\w*|obstruct\w*|blocks?|blocking|not compatible|not enough clearance)\b', text)):
@@ -176,6 +183,9 @@ def classify(brand, url, text, scenes=None, title=''):
         hit = re.search(r'\bdella(?:home)?\b', text) and (re.search(DELLA_CONTEXT, text) or re.search(HVAC_SUBS, url, re.I))
     if hit:
         return 'respond', '品牌提及', [f'提到 {brand}']
+    if (re.search(r'\b(?:for sale|selling (?:my|our|a|an)|wts|moving sale)\b', title)
+            or re.search(r'/r/\w*(?:marketplace|classifieds|buysell|bazaar|mark[e]?t|forsale)\w*/', url, re.I)):
+        return None, 'resale', []
     if (brand == 'DELLA' and re.search(r'\b(?:benefits of|guide to|explaining)\b', title)
             and re.search(r"\b(?:here are some things|i've seen a whole series|often asked)\b", text)):
         return None, 'guide', []
@@ -246,6 +256,8 @@ def classify(brand, url, text, scenes=None, title=''):
             return 'opportunity', '求推荐', [*reasons, '选型与报价咨询']
     if not pain and brand == 'DELLA':
         pain = re.search(r'\b(not heating|no heat|freezing up|iced up|short cycling|too hot|not cooling|uneven temperatures|'
+                         r'keeps? rattling|rattling noise|unusual noises?|no heating|installation nightmare|'
+                         r'continues to run even when|won.t stop running|won.t turn off|won.t defrost|'
                          r'icing up|staying on past set point|blows? (?:distinctly )?cold air in heat(?:ing)?|'
                          r'erratic behavio[u]?r|is this (?:noise|sound) normal)\b', text)
     if not intent and brand == 'DELLA':
@@ -308,6 +320,13 @@ def read_feed(xml, source, now, matches=None, candidates=None, fragments=None):
             else:
                 raise ValueError('Unexpected community feed')
             stats['offTopic'] = 0
+        elif rule.get('marketOnly'):
+            if title.endswith(rule['query']):
+                stats['sceneQuery'] = 'current'
+            elif rule.get('previousQuery') and title.endswith(rule['previousQuery']):
+                stats['sceneQuery'] = 'previous'
+            else:
+                raise ValueError('Unexpected scene query')
         elif not title.endswith(rule['query']):
             raise ValueError('Feed query mismatch')
     leads = []
@@ -387,7 +406,8 @@ def scene_coverage(health):
         found = set()
         for name, spec in FEED_PLAN.items():
             if not spec.get('community') and name.startswith(brand + '_') and health.get(name, {}).get('ok'):
-                found.update(t.casefold() for t in re.findall(r'"([^"]+)"', spec['query']))
+                query = spec['previousQuery'] if health[name].get('sceneQuery') == 'previous' else spec['query']
+                found.update(t.casefold() for t in re.findall(r'"([^"]+)"', query))
         result[brand] = dict(covered=len(words & found), total=len(words))
     return result
 

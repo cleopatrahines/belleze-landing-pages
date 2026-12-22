@@ -479,6 +479,44 @@ class Build(unittest.TestCase):
         self.assertEqual(result['health']['BELLEZE_SUB_4KTV']['community'],'4kTV')
         self.assertEqual(result['health']['BELLEZE_SUB_4KTV']['newMarket'],0)
 
+    def test_scene_query_rollover_preserves_only_the_same_subscription(self):
+        rules = {k:v for k,v in refresh.FEED_PLAN.items() if v.get('marketOnly')}
+        self.assertEqual(len(rules),24)
+        self.assertEqual(len({v['previousQuery'] for v in rules.values()}),24)
+        for key, rule in rules.items():
+            self.assertNotIn(') (', rule['query'])
+            for field, state in [('previousQuery','previous'),('query','current')]:
+                _, h = refresh.read_feed(feed([], 'Google Alert - '+rule[field]),key,NOW)
+                self.assertEqual(h['sceneQuery'], state)
+        with self.assertRaises(ValueError):
+            refresh.read_feed(feed([],rules['DELLA_INTENT_COLD']['previousQuery']), 'BELLEZE_INTENT_HEIGHT', NOW)
+
+    def test_scene_samples_from_alerts_are_not_brand_mentions(self):
+        # Public IDs from the December preview, with abbreviated test text.
+        def item(sub, key, title, snippet=''):
+            return (title, f'https://reddit.com/r/{sub}/comments/{key}/',snippet)
+        d='DELLA_INTENT_COLD'
+        b='BELLEZE_INTENT_MATERIAL'
+        entries={
+            d:[item('DIYHeatPumps','1yqsfa1','Two-month-old Pioneer mini-split keeps rattling'),
+               item('heatpumps','1yq8vwq','Heat pump making unusual noises'),
+               item('hvacadvice','1yq8e9f','Heat pump continues to run even when house is at temp'),
+               item('appliances','oven','Gas oven not heating')],
+            b:[item('ikeahacks','1yqf4h8','Drilling and Mounting into a Kallax','Planning on buying one for cable management.'),
+               item('StandardMTG','1yqrr52','Best Sideboard strategy for 4cc?'),
+               item('PioneerMTG','1yqe48s','Pioneer deck tech and sideboard guide'),
+               item('interiordecorating','1ypqih6','Anyone got a recommendation for a corner CRT TV stand?')],
+            'BELLEZE_INTENT_HEIGHT':[item('BangaloreMarketplace','1yq2sfx','Selling my IKEA BRIMNES TV bench unit','Best price?')],
+            'BELLEZE_INTENT_SOUNDBAR':[item('Soundbars','abc456','Soundbar blocking the screen of my TV')],
+        }
+        snap=self.routed(entries)
+        self.assertEqual({x['id']:x['kind'] for x in snap['leads']},{
+            'post:1yqsfa1':'竞品','post:1yq8vwq':'痛点','post:1yq8e9f':'痛点',
+            'post:1yqf4h8':'竞品','post:1ypqih6':'求推荐','post:abc456':'痛点'})
+        self.assertEqual(sum(h['added'] for h in snap['health'].values()),0)
+        self.assertEqual(sum(h['newMarket'] for h in snap['health'].values()),6)
+        self.assertTrue(all(x['lane']=='opportunity' for x in snap['leads']))
+
     def test_two_incomplete_summaries_recover_one_market_post(self):
         url = 'https://reddit.com/r/4kTV/comments/abcde/slug/'
         for a,b,product,ask in [

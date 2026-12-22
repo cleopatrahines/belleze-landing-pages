@@ -326,123 +326,147 @@
     ]
   },
   "DELLA_INTENT_COLD": {
-    "label": "低温制热不足",
-    "query": "site:reddit.com (\"heat pump\" OR \"mini split\") (\"blowing cold air\" OR \"not heating\" OR \"backup heat\" OR \"icing up\")",
-    "marketOnly": true
+    "label": "热泵与低温制热",
+    "query": "site:reddit.com (\"heat pump\" OR \"mini split\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"heat pump\" OR \"mini split\") (\"blowing cold air\" OR \"not heating\" OR \"backup heat\" OR \"icing up\")"
   },
   "DELLA_INTENT_FROST": {
     "label": "室外机结冰化霜",
-    "query": "site:reddit.com (\"outdoor unit\" OR \"heat pump\") (\"covered in ice\" OR \"frozen solid\" OR \"defrosting too often\" OR \"won't defrost\")",
-    "marketOnly": true
+    "query": "site:reddit.com (\"defrost\" OR \"defrosting\" OR \"icing up\" OR \"frozen coil\" OR \"frozen heat pump\" OR \"heat pump ice\" OR \"frozen evaporator\" OR \"frozen outdoor unit\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"outdoor unit\" OR \"heat pump\") (\"covered in ice\" OR \"frozen solid\" OR \"defrosting too often\" OR \"won't defrost\")"
   },
   "DELLA_INTENT_GARAGE": {
     "label": "车库夏季降温",
-    "query": "site:reddit.com (\"garage\" OR \"workshop\") (\"keep it cool\" OR \"cool my garage\" OR \"too hot to work\" OR \"air conditioning\")",
-    "marketOnly": true
+    "query": "site:reddit.com (\"garage AC\" OR \"garage cooling\" OR \"garage air conditioner\" OR \"cool my garage\" OR \"cool a garage\" OR \"garage mini split\" OR \"cool my workshop\" OR \"workshop AC\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"garage\" OR \"workshop\") (\"keep it cool\" OR \"cool my garage\" OR \"too hot to work\" OR \"air conditioning\")"
   },
   "DELLA_INTENT_UPSTAIRS": {
     "label": "楼上热卧室闷",
-    "query": "site:reddit.com (\"upstairs\" OR \"second floor\") (\"hotter than downstairs\" OR \"too hot at night\" OR \"never cools down\" OR \"uneven cooling\")",
-    "marketOnly": true
+    "query": "site:reddit.com (\"upstairs hot\" OR \"hot upstairs\" OR \"upstairs is hot\" OR \"hotter upstairs\" OR \"upstairs AC\" OR \"hot bedroom\" OR \"uneven cooling\" OR \"second floor AC\" OR \"upstairs too hot\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"upstairs\" OR \"second floor\") (\"hotter than downstairs\" OR \"too hot at night\" OR \"never cools down\" OR \"uneven cooling\")"
   },
   "DELLA_INTENT_BILLS": {
     "label": "电费与耗电异常",
-    "query": "site:reddit.com (\"heat pump\" OR \"air conditioner\") (\"electric bill doubled\" OR \"power bill\" OR \"high electricity usage\" OR \"running constantly\")",
-    "marketOnly": true
+    "query": "site:reddit.com (\"heat pump cost\" OR \"heat pump energy\" OR \"heat pump usage\" OR \"heat pump running\" OR \"AC running\" OR \"AC bill\" OR \"heating bill\" OR \"electric bill doubled\" OR \"power bill\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"heat pump\" OR \"air conditioner\") (\"electric bill doubled\" OR \"power bill\" OR \"high electricity usage\" OR \"running constantly\")"
   },
   "DELLA_INTENT_QUOTES": {
-    "label": "安装报价判断",
-    "query": "site:reddit.com (\"heat pump\" OR \"ductless\" OR \"mini split\") (\"quote reasonable\" OR \"fair price\" OR \"labor cost\" OR \"overpriced\")",
-    "marketOnly": true
+    "label": "安装与报价",
+    "query": "site:reddit.com (\"mini split installation\" OR \"minisplit installation\" OR \"heat pump quote\" OR \"heat pump installation\" OR \"mini split quote\" OR \"line set\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"heat pump\" OR \"ductless\" OR \"mini split\") (\"quote reasonable\" OR \"fair price\" OR \"labor cost\" OR \"overpriced\")"
   },
   "DELLA_INTENT_DRAIN": {
     "label": "冷凝水与漏水",
-    "query": "site:reddit.com (\"air conditioner\" OR \"indoor unit\" OR \"mini split\") (\"dripping water\" OR \"condensate pump\" OR \"clogged drain\" OR \"leaking inside\")",
-    "marketOnly": true
+    "query": "site:reddit.com (\"condensate\" OR \"AC leaking\" OR \"leaking AC\" OR \"AC leak\" OR \"mini split leak\" OR \"indoor unit leaking\" OR \"clogged drain line\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"air conditioner\" OR \"indoor unit\" OR \"mini split\") (\"dripping water\" OR \"condensate pump\" OR \"clogged drain\" OR \"leaking inside\")"
   },
   "DELLA_INTENT_FURNACE": {
     "label": "燃气炉改热泵",
-    "query": "site:reddit.com (\"gas furnace\" OR \"oil furnace\" OR \"propane\") (\"switch to a heat pump\" OR \"dual fuel\" OR \"replacing my furnace\" OR \"backup heating\")",
-    "marketOnly": true
+    "query": "site:reddit.com (\"dual fuel\" OR \"gas furnace\" OR \"oil furnace\" OR \"backup heat\" OR \"auxiliary heat\" OR \"heat pump vs furnace\" OR \"propane heat\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"gas furnace\" OR \"oil furnace\" OR \"propane\") (\"switch to a heat pump\" OR \"dual fuel\" OR \"replacing my furnace\" OR \"backup heating\")"
   },
   "DELLA_INTENT_SLEEP": {
     "label": "卧室夜间噪声",
-    "query": "site:reddit.com (\"bedroom\" OR \"light sleeper\") (\"quietest AC\" OR \"noisy air conditioner\" OR \"quiet window unit\" OR \"portable AC noise\")",
-    "marketOnly": true
+    "query": "site:reddit.com (\"quiet AC\" OR \"AC noise\" OR \"noisy AC\" OR \"quiet air conditioner\" OR \"heat pump noise\" OR \"noisy heat pump\" OR \"mini split noise\" OR \"bedroom AC\" OR \"quiet window unit\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"bedroom\" OR \"light sleeper\") (\"quietest AC\" OR \"noisy air conditioner\" OR \"quiet window unit\" OR \"portable AC noise\")"
   },
   "DELLA_INTENT_RENTAL": {
-    "label": "租房窗型限制",
-    "query": "site:reddit.com (\"rental\" OR \"apartment\" OR \"casement window\") (\"portable aircon\" OR \"window AC\" OR \"portable air conditioner\" OR \"cannot install AC\")",
-    "marketOnly": true
+    "label": "租房与窗型限制",
+    "query": "site:reddit.com (\"window AC\" OR \"window unit\" OR \"window air conditioner\" OR \"portable AC\" OR \"portable air conditioner\" OR \"portable aircon\" OR \"casement window AC\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"rental\" OR \"apartment\" OR \"casement window\") (\"portable aircon\" OR \"window AC\" OR \"portable air conditioner\" OR \"cannot install AC\")"
   },
   "DELLA_INTENT_HUMID": {
     "label": "降温后湿度仍高",
-    "query": "site:reddit.com (\"air conditioning\" OR \"air conditioner\" OR \"AC unit\") (\"still humid\" OR \"not removing humidity\" OR \"feels clammy\" OR \"dry mode\")",
-    "marketOnly": true
+    "query": "site:reddit.com (\"dehumidifier\" OR \"dry mode\" OR \"still humid\" OR \"high humidity\" OR \"AC humidity\" OR \"air conditioner humidity\" OR \"humid bedroom\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"air conditioning\" OR \"air conditioner\" OR \"AC unit\") (\"still humid\" OR \"not removing humidity\" OR \"feels clammy\" OR \"dry mode\")"
   },
   "DELLA_INTENT_SIZING": {
     "label": "制冷制热容量选择",
-    "query": "site:reddit.com (\"heat pump\" OR \"ductless\" OR \"air conditioner\") (\"how many BTUs\" OR \"oversized\" OR \"undersized\" OR \"what capacity\")",
-    "marketOnly": true
+    "query": "site:reddit.com (\"BTU\" OR \"heat pump sizing\" OR \"ductless\" OR \"oversized AC\" OR \"undersized AC\" OR \"mini split sizing\" OR \"manual J\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"heat pump\" OR \"ductless\" OR \"air conditioner\") (\"how many BTUs\" OR \"oversized\" OR \"undersized\" OR \"what capacity\")"
   },
   "BELLEZE_INTENT_SOUNDBAR": {
     "label": "回音壁遮挡与摆放",
-    "query": "site:reddit.com (\"soundbar\" OR \"sound bar\") (\"blocking the screen\" OR \"TV stand height\" OR \"above the fireplace\" OR \"under the TV\")",
-    "marketOnly": true
+    "query": "site:reddit.com (\"soundbar placement\" OR \"soundbar under\" OR \"soundbar above\" OR \"soundbar blocking\" OR \"soundbar mount\" OR \"raise my TV\" OR \"TV riser\" OR \"sound bar placement\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"soundbar\" OR \"sound bar\") (\"blocking the screen\" OR \"TV stand height\" OR \"above the fireplace\" OR \"under the TV\")"
   },
   "BELLEZE_INTENT_HEIGHT": {
-    "label": "电视离地与矮柜",
-    "query": "site:reddit.com (\"TV stand\" OR \"media console\" OR \"TV bench\") (\"too high\" OR \"eye level\" OR \"too low\" OR \"how tall\")",
-    "marketOnly": true
+    "label": "电视柜与柜高",
+    "query": "site:reddit.com (\"TV stand\" OR \"media console\" OR \"TV bench\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"TV stand\" OR \"media console\" OR \"TV bench\") (\"too high\" OR \"eye level\" OR \"too low\" OR \"how tall\")"
   },
   "BELLEZE_INTENT_WIDE": {
     "label": "大屏底座与柜宽",
-    "query": "site:reddit.com (\"85 inch TV\" OR \"98 inch TV\" OR \"85 inch\" OR \"98 inch\") (\"TV stand\" OR \"media console\" OR \"feet spacing\" OR \"stand wide enough\")",
-    "marketOnly": true
+    "query": "site:reddit.com (\"85 inch TV\" OR \"98 inch TV\" OR \"85 inch\" OR \"98 inch\" OR \"wide TV stand\" OR \"TV feet\" OR \"TV legs\" OR \"TV base\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"85 inch TV\" OR \"98 inch TV\" OR \"85 inch\" OR \"98 inch\") (\"TV stand\" OR \"media console\" OR \"feet spacing\" OR \"stand wide enough\")"
   },
   "BELLEZE_INTENT_MANTEL": {
     "label": "壁炉与电视安装冲突",
-    "query": "site:reddit.com (\"TV above fireplace\" OR \"TV over fireplace\" OR \"fireplace TV stand\") (\"clearance\" OR \"mantel\" OR \"too high\" OR \"heat damage\")",
-    "marketOnly": true
+    "query": "site:reddit.com (\"fireplace TV stand\" OR \"fireplace console\" OR \"TV above fireplace\" OR \"TV over fireplace\" OR \"electric fireplace\" OR \"fireplace media console\" OR \"TV above the fireplace\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"TV above fireplace\" OR \"TV over fireplace\" OR \"fireplace TV stand\") (\"clearance\" OR \"mantel\" OR \"too high\" OR \"heat damage\")"
   },
   "BELLEZE_INTENT_WALL": {
     "label": "客厅整墙收纳",
-    "query": "site:reddit.com (\"living room\" OR \"TV wall\") (\"wall to wall storage\" OR \"floor to ceiling cabinets\" OR \"cabinets around the TV\" OR \"storage on both sides\")",
-    "marketOnly": true
+    "query": "site:reddit.com (\"wall unit\" OR \"entertainment wall\" OR \"media wall\" OR \"TV wall\" OR \"wall to wall cabinets\" OR \"wall to wall shelving\" OR \"entertainment center\" OR \"TV unit\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"living room\" OR \"TV wall\") (\"wall to wall storage\" OR \"floor to ceiling cabinets\" OR \"cabinets around the TV\" OR \"storage on both sides\")"
   },
   "BELLEZE_INTENT_CUSTOM": {
     "label": "定制柜平替",
-    "query": "site:reddit.com (\"built ins\" OR \"custom cabinetry\" OR \"custom cabinets\") (\"too expensive\" OR \"budget alternative\" OR \"IKEA hack\" OR \"affordable alternative\")",
-    "marketOnly": true
+    "query": "site:reddit.com (\"built ins\" OR \"built in cabinets\" OR \"custom cabinetry\" OR \"custom cabinets\" OR \"IKEA hack\" OR \"IKEA Besta\" OR \"BESTÅ\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"built ins\" OR \"custom cabinetry\" OR \"custom cabinets\") (\"too expensive\" OR \"budget alternative\" OR \"IKEA hack\" OR \"affordable alternative\")"
   },
   "BELLEZE_INTENT_DEPTH": {
     "label": "柜体进深与设备空间",
-    "query": "site:reddit.com (\"media console\" OR \"AV receiver\" OR \"storage cabinet\") (\"not deep enough\" OR \"too deep\" OR \"shallow depth\" OR \"enough clearance\")",
-    "marketOnly": true
+    "query": "site:reddit.com (\"AV cabinet\" OR \"AV receiver\" OR \"storage cabinet\" OR \"media cabinet\" OR \"shallow cabinet\" OR \"cabinet depth\" OR \"IKEA IVAR\" OR \"IVAR shelves\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"media console\" OR \"AV receiver\" OR \"storage cabinet\") (\"not deep enough\" OR \"too deep\" OR \"shallow depth\" OR \"enough clearance\")"
   },
   "BELLEZE_INTENT_MATERIAL": {
     "label": "板材承重与耐用性",
-    "query": "site:reddit.com (\"sideboard\" OR \"TV stand\" OR \"bookcase\" OR \"Kallax\") (\"sagging\" OR \"particle board\" OR \"paper filling\" OR \"weight limit\")",
-    "marketOnly": true
+    "query": "site:reddit.com (\"sideboard\" OR \"TV stand\" OR \"bookcase\" OR \"Kallax\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"sideboard\" OR \"TV stand\" OR \"bookcase\" OR \"Kallax\") (\"sagging\" OR \"particle board\" OR \"paper filling\" OR \"weight limit\")"
   },
   "BELLEZE_INTENT_PAIR": {
     "label": "成品柜拼接与缝隙",
-    "query": "site:reddit.com (\"cabinets\" OR \"bookcases\" OR \"sideboards\") (\"side by side\" OR \"gap between\" OR \"make them look built in\" OR \"matching units\")",
-    "marketOnly": true
+    "query": "site:reddit.com (\"bookcases\" OR \"sideboards\" OR \"matching cabinets\" OR \"two cabinets\" OR \"modular storage\" OR \"IKEA Billy\" OR \"matching shelves\" OR \"Besta units\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"cabinets\" OR \"bookcases\" OR \"sideboards\") (\"side by side\" OR \"gap between\" OR \"make them look built in\" OR \"matching units\")"
   },
   "BELLEZE_INTENT_DOORS": {
     "label": "拱门展示与封闭收纳",
-    "query": "site:reddit.com (\"arched cabinet\" OR \"glass door cabinet\" OR \"display hutch\") (\"drawers\" OR \"closed storage\" OR \"hide clutter\" OR \"adjustable shelves\")",
-    "marketOnly": true
+    "query": "site:reddit.com (\"arched cabinet\" OR \"glass door cabinet\" OR \"display hutch\" OR \"arched bookcase\" OR \"display cabinet\" OR \"curio cabinet\" OR \"glass doors\" OR \"cabinet doors\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"arched cabinet\" OR \"glass door cabinet\" OR \"display hutch\") (\"drawers\" OR \"closed storage\" OR \"hide clutter\" OR \"adjustable shelves\")"
   },
   "BELLEZE_INTENT_DINING": {
     "label": "餐边柜动线与宽度",
-    "query": "site:reddit.com (\"sideboard\" OR \"buffet cabinet\" OR \"credenza\") (\"dining table\" OR \"narrow dining room\" OR \"how long\" OR \"walkway\")",
-    "marketOnly": true
+    "query": "site:reddit.com (\"sideboard\" OR \"buffet cabinet\" OR \"credenza\" OR \"dining hutch\" OR \"buffet table\" OR \"dining storage\" OR \"china cabinet\" OR \"bar cabinet\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"sideboard\" OR \"buffet cabinet\" OR \"credenza\") (\"dining table\" OR \"narrow dining room\" OR \"how long\" OR \"walkway\")"
   },
   "BELLEZE_INTENT_WIRING": {
     "label": "走线与散热",
-    "query": "site:reddit.com (\"TV cabinet\" OR \"media console\" OR \"entertainment center\") (\"hide wires\" OR \"cable holes\" OR \"ventilation\" OR \"overheating\")",
-    "marketOnly": true
+    "query": "site:reddit.com (\"TV cabinet\" OR \"media console\" OR \"entertainment center\" OR \"media unit\" OR \"AV rack\" OR \"TV cables\" OR \"hide TV wires\" OR \"TV cable management\")",
+    "marketOnly": true,
+    "previousQuery": "site:reddit.com (\"TV cabinet\" OR \"media console\" OR \"entertainment center\") (\"hide wires\" OR \"cable holes\" OR \"ventilation\" OR \"overheating\")"
   }
 }
