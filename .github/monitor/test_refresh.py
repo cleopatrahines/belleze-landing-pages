@@ -2,7 +2,7 @@ import json
 import re
 import sys
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -95,7 +95,87 @@ class Classify(unittest.TestCase):
         self.assertEqual(self.check('BELLEZE','My BELLEZE bookshelf',url)[0],'respond')
 
 
+class Timer(unittest.TestCase):
+    def test_timer_receipt_replay_and_backup(self):
+        env = dict(GITHUB_EVENT_NAME='repository_dispatch', GITHUB_RUN_ID='901',
+                   TIMER_RUN='900', TIMER_START='2026-12-20T11:30:00Z')
+        with self.assertRaises(ValueError):
+            refresh.due(NOW - timedelta(seconds=1), {}, env)
+        self.assertTrue(refresh.due(NOW, {}, env))
+        snapshot = dict(automation=[], checked=NOW.isoformat(), health={'sample': {'ok': True}})
+        refresh.record_trigger(snapshot, env)
+        self.assertEqual(snapshot['automation'][0]['timer'], '900')
+        self.assertEqual(snapshot['automation'][0]['read'], 1)
+        self.assertFalse(refresh.due(NOW + timedelta(hours=1), snapshot, env))
+        schedule = dict(GITHUB_EVENT_NAME='schedule')
+        self.assertFalse(refresh.due(NOW + timedelta(minutes=31), snapshot, schedule))
+        self.assertTrue(refresh.due(NOW + timedelta(minutes=45), snapshot, schedule))
+        self.assertTrue(refresh.due(NOW + timedelta(minutes=30), snapshot,
+                                   dict(env, TIMER_RUN='902', TIMER_START=NOW.isoformat())))
+        refresh.record_trigger(snapshot, dict(GITHUB_EVENT_NAME='workflow_dispatch'))
+        self.assertEqual(len(snapshot['automation']), 1)
+
+
 class Build(unittest.TestCase):
+    def routed(self, sources, previous=None):
+        def fetch(name):
+            title = 'Google Alert - ' + refresh.FEED_PLAN.get(name, {}).get('query', 'base')
+            return feed(sources.get(name, []), title)
+        return refresh.build(NOW, [], previous or {}, fetch)
+
+    def test_missed_credenza_is_observed_but_not_purchase_intent(self):
+        title = 'Florence KNOLL walnut credenza…found on side of the road'
+        url = 'https://www.reddit.com/r/Mid_Century/comments/1yp20x0/'
+        old = dict(id='post:1yp20x0', url=url, title=title, brand='BELLEZE', lane='opportunity',
+                   kind='求推荐', first_seen=NOW.isoformat(), source='BELLEZE_SIDE')
+        entry = (title, url, 'Does anyone have any ideas? private-snippet')
+        snap = self.routed({'BELLEZE_SIDE':[entry], 'BELLEZE_MARKET':[entry]}, {'leads':[old]})
+        self.assertEqual(snap['leads'], [])
+        h = snap['health']['BELLEZE_SUB_MID_CENTURY']
+        self.assertEqual((h['raw'], h['siteOnly'], h['siteKept']), (0,1,0))
+        self.assertEqual(h['siteMatches'], {'post:1yp20x0':'showcase'})
+        self.assertNotIn('private-snippet', json.dumps(snap))
+        for change in [dict(source='reviewed'), dict(lane='respond'), dict(kind='痛点'),
+                       dict(url=url+'comment/abc/'), dict(title='I made a sideboard. Where can I buy a matching one?')]:
+            self.assertEqual(len(self.routed({}, {'leads':[dict(old, **change)]})['leads']), 1)
+
+    def test_empty_direct_feed_recovers_real_requests_without_double_count(self):
+        key = 'BELLEZE_SUB_MID_CENTURY'
+        entry = ('Where can I buy a matching hutch?', 'https://reddit.com/r/mid_century/comments/a45/slug/', '')
+        sources = {'BELLEZE_SIDE':[entry], 'BELLEZE_MARKET':[entry]}
+        snap = self.routed(sources)
+        self.assertEqual(snap['health'][key]['siteMatches'], {'post:a45':'求推荐'})
+        self.assertEqual(snap['health'][key]['siteKept'], 1)
+        self.assertEqual(sum(h['newMarket'] for h in snap['health'].values()), 1)
+        self.assertEqual(sum(h['added'] for h in snap['health'].values()), 0)
+        again = self.routed(dict(sources, **{key:[entry]}), snap)
+        self.assertEqual(again['health'][key]['siteOnly'], 0)
+        self.assertEqual(again['health'][key]['raw'], 1)
+        self.assertEqual(len(again['leads']), 1)
+        self.assertEqual(sum(h['newMarket'] for h in again['health'].values()), 0)
+
+    def test_routing_keeps_comment_ids_and_both_brand_boundaries(self):
+        url = 'https://reddit.com/r/Mid_Century/comments/c12/slug/'
+        snap = self.routed({'BELLEZE_MARKET':[
+            ('My new BELLEZE sideboard', url, ''),
+            ('Which sideboard?', url+'abc/', ''),
+            ('Which sideboard?', url.replace('Century','CenturyOther'), ''),
+            ('A credenza?', url.replace('c12','b34'), ''),
+        ], 'DELLA_MARKET': [('How can I cool my garage?', 'https://reddit.com/r/DIY/comments/a01/', '')]})
+        hits = snap['health']['BELLEZE_SUB_MID_CENTURY']['siteMatches']
+        self.assertEqual(hits, {'post:c12':'品牌提及','comment:abc':'求推荐','post:b34':'no_intent'})
+        self.assertEqual(snap['health']['DELLA_SUB_DIY']['siteKept'], 1)
+        self.assertEqual(sum(h['added'] for h in snap['health'].values()), 1)
+
+    def test_showcases_and_genuine_needs(self):
+        url = 'https://reddit.com/r/Mid_Century/comments/example/'
+        for text in ('Federal Sideboard I made.', 'Temple-Stuart corner hutch I finally bought yesterday',
+                     'My new sideboard, thoughts?', 'Credenza?'):
+            self.assertIsNone(refresh.classify('BELLEZE', url, text.lower())[0])
+        for text, kind in [('just bought a sideboard, damaged legs', '痛点'),
+                           ('what width credenza would fit?', '求推荐'), ('my new belleze sideboard', '品牌提及')]:
+            self.assertEqual(refresh.classify('BELLEZE', url, text)[1], kind)
+
     def test_workflow_covers_every_registered_source_and_scene(self):
         folder=Path(refresh.__file__).parent
         workflow=folder/'monitor.yml'

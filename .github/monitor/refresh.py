@@ -21,6 +21,18 @@ SCENES = json.loads((HERE / 'scenes.json').read_text(encoding='utf-8'))
 SOURCES = ('DELLA', 'BELLEZE', 'DELLA_MARKET', 'BELLEZE_MARKET', *FEED_PLAN)
 LIMIT = 2 * 1024 * 1024
 MARKET_DAYS = 120
+TARGETS = {(key.split('_')[0], rule['community'].lower()): key
+           for key, rule in FEED_PLAN.items() if rule.get('community')}
+
+
+def target_terms(query):
+    # Community alerts have one OR group, including unquoted ASHP and minisplit.
+    terms = query.split('(', 1)[1].rstrip(')').split(' OR ')
+    return re.compile(r'\b(?:' + '|'.join(re.escape(t.strip('"').lower()) for t in terms) + r')\b')
+
+
+TERMS = {key: target_terms(FEED_PLAN[key]['query']) for key in TARGETS.values()}
+QUALIFIED = {'品牌提及', '竞品', '痛点', '求推荐'}
 
 PRODUCT = {
     'DELLA': (r'\b(mini ?splits?|ductless|heat pumps?|air condition(?:ing|ers?)|window ac|portable ac|'
@@ -117,7 +129,22 @@ def scene_tags(brand, text):
             if all(matches(options) for options in rule['all'])]
 
 
-def classify(brand, url, text, scenes=None):
+SHOWCASE = (r'\b(?:found (?:it |this )?(?:on |at |by )?(?:the )?(?:side of (?:the )?road|curb|roadside|dumpster)|'
+            r'curb(?:side)? find|thrift (?:store )?find|i (?:made|built|restored|refinished)|'
+            r'finally (?:bought|finished|got)|just (?:bought|finished|picked up)|my new (?:sideboard|credenza))\b')
+BUY = (r'\b(?:where (?:can|could|do|did|to)|looking for|recommend(?:ations?)?|suggestions?|'
+       r'which (?:one|cabinet|sideboard|credenza|tv stand)|should i (?:buy|get)|need (?:a|an|new)|'
+       r'what (?:size|width|height|depth)|how (?:wide|deep|tall)|would .{1,45} fit)\b')
+QUESTION = (r'\b(?:how (?:can|do|should|to|big|much)|what (?:are|is|would|to)|can (?:i|anyone)|'
+            r'anyone (?:have|know|tried|using)|will .{1,50} fit|does .{1,50} (?:fit|work)|'
+            r'fits?|suitable|too (?:wide|narrow|short|tall|small|big))\b')
+
+
+def showcase(text):
+    return bool(re.search(SHOWCASE, text) and not re.search(BUY, text))
+
+
+def classify(brand, url, text, scenes=None, title=''):
     """Return (lane, kind, reasons) for a kept lead, or (None, drop_reason, [])."""
     if brand == 'BELLEZE':
         hit = re.search(r'\bbelleze\b', text) and not (
@@ -126,6 +153,10 @@ def classify(brand, url, text, scenes=None):
         hit = re.search(r'\bdella(?:home)?\b', text) and (re.search(DELLA_CONTEXT, text) or re.search(HVAC_SUBS, url, re.I))
     if hit:
         return 'respond', '品牌提及', [f'提到 {brand}']
+    # Google snippets can include unrelated questions from replies. Only apply
+    # the showcase veto to posts, never to a comment under someone else's title.
+    if brand == 'BELLEZE' and '/comment/' not in url and showcase(title or text) and not re.search(PAIN, text):
+        return None, 'showcase', []
     if brand == 'BELLEZE' and shelf_showcase(url, text):
         return None, 'noise', []
     if brand == 'BELLEZE' and re.search(r'\b(ac wall unit|wall unit ac|wall unit air conditioner|wall mounted ac|rabbit hutch|bunny hutch|guinea pig hutch)\b', text):
@@ -133,6 +164,15 @@ def classify(brand, url, text, scenes=None):
     if re.search(OFF_TOPIC[0], url, re.I) or re.search(OFF_TOPIC[1], text) or re.search(NOISE, text):
         return None, 'noise', []
     product = re.search(PRODUCT[brand], text)
+    if not product and brand == 'BELLEZE' and (brand, subreddit(url)) in TARGETS:
+        # These terms need the community's furniture context to be unambiguous.
+        sub = subreddit(url)
+        if sub == 'ikea':
+            product = re.search(r'\bbest[aå]\b', text)
+        elif sub == 'mid_century':
+            product = re.search(r'\bhutch(?:es)?\b', text)
+        elif sub == 'fireplaces':
+            product = re.search(r'\belectric fireplace\b', text)
     if scenes is None:
         scenes = scene_tags(brand, text)
     # Unqualified words such as "defrost" or "electric bill" need HVAC evidence.
@@ -148,6 +188,7 @@ def classify(brand, url, text, scenes=None):
         if brand != 'DELLA' or not scenes or not (hvac or specific):
             return None, 'no_product', []
     rival, pain, intent = re.search(RIVALS[brand], text), re.search(PAIN, text), re.search(INTENT, text)
+    request = re.search(BUY, text) or ('?' in text and re.search(QUESTION, text))
     reasons = [f'产品词 {product[0]}'] if product else [f'场景 {scenes[0]}']
     if not pain and brand == 'DELLA':
         pain = re.search(r'\b(not heating|no heat|freezing up|iced up|short cycling|too hot|not cooling|uneven temperatures)\b', text)
@@ -155,16 +196,23 @@ def classify(brand, url, text, scenes=None):
         reasons.append(f'问题词 {pain[0]}')
     if intent:
         reasons.append(f'意图词 {intent[0]}')
-    if rival and (pain or intent):
+    elif request:
+        reasons.append('询问购买渠道、尺寸或使用方案')
+    if rival and (pain or intent or request):
         return 'opportunity', '竞品', [f'提到 {rival[0]}', *reasons]
     if pain:
         return 'opportunity', '痛点', reasons
-    if intent or '?' in text:
-        return 'opportunity', '求推荐', reasons if intent else [*reasons, '含问句']
+    if intent or request:
+        return 'opportunity', '求推荐', reasons
     return None, 'no_intent', []
 
 
-def read_feed(xml, source, now):
+def entry_text(entry, key):
+    value = html.unescape(entry.findtext('{*}' + key, ''))
+    return ' '.join(re.sub('<[^>]*>', ' ', value).lower().replace('-', ' ').split())
+
+
+def read_feed(xml, source, now, matches=None):
     """Yield kept leads and fill per-source counts."""
     brand = source.split('_')[0]
     community = FEED_PLAN.get(source, {}).get('community')
@@ -196,10 +244,18 @@ def read_feed(xml, source, now):
             stats['outside'] += 1
             stats['dropped'] += 1
             continue
-        text = ' '.join(entry.findtext('{*}' + key, '') for key in ('title', 'content', 'summary'))
-        text = ' '.join(re.sub('<[^>]*>', ' ', html.unescape(text)).lower().replace('-', ' ').split())
+        title = entry_text(entry, 'title')
+        text = ' '.join((title, entry_text(entry, 'content'), entry_text(entry, 'summary'))).strip()
         tags = scene_tags(brand, text)
-        lane, kind, reasons = classify(brand, url, text, tags)
+        lane, kind, reasons = classify(brand, url, text, tags, title)
+        target = TARGETS.get((brand, subreddit(url)))
+        # Compare valid permalinks BEFORE discarding irrelevant posts. A post
+        # recovered from site search must never increment a direct RSS counter.
+        if matches is not None and target and (community or TERMS[target].search(text) or lane):
+            hits = matches.setdefault(target, {})
+            key = lead_id(url)
+            if lane or key not in hits:
+                hits[key] = kind
         if not lane:
             stats['dropped'] += 1
             continue
@@ -226,13 +282,23 @@ def read_sources(fetch, now):
     # Bound concurrent requests but merge in source order so deduplication stays stable.
     def read_one(name):
         try:
-            return read_feed(fetch(name), name, now)
+            matches = {}
+            leads, stats = read_feed(fetch(name), name, now, matches)
+            return leads, stats, matches
         except Exception:
             # Errors may contain the private subscription URL.
             return None
 
     with ThreadPoolExecutor(max_workers=6) as pool:
         return zip(SOURCES, list(pool.map(read_one, SOURCES)))
+
+
+def stale_recommendation(row):
+    if (row.get('source') == 'reviewed' or row.get('brand') != 'BELLEZE' or
+            row.get('kind') != '求推荐' or not row.get('title') or '/comment/' in row['url']):
+        return False
+    title = row['title'].lower().replace('-', ' ')
+    return showcase(title) or bool(re.search(NOISE, title))
 
 
 def build(now, history, previous, fetch, reviewed=()):
@@ -242,7 +308,7 @@ def build(now, history, previous, fetch, reviewed=()):
     leads = {}
     for row in previous.get('leads', []):
         if row['lane'] == 'opportunity':
-            if row['first_seen'] < cutoff:
+            if row['first_seen'] < cutoff or stale_recommendation(row):
                 continue
             if (row.get('source') == 'BELLEZE_STORE' and row.get('title')
                     and shelf_showcase(row['url'],row['title'])
@@ -257,6 +323,7 @@ def build(now, history, previous, fetch, reviewed=()):
                                        source='reviewed', first_seen=entry['date'] + 'T00:00:00+00:00',
                                        title=entry['title'], tags=entry.get('tags', []))
     health = {}
+    direct, site = {}, {}
     for source, batch in read_sources(fetch, now):
         old = previous.get('health', {}).get(source, {})
         # Field names match what the dashboard's source panel reads.
@@ -270,7 +337,12 @@ def build(now, history, previous, fetch, reviewed=()):
         health[source] = record
         if batch is None:
             continue
-        found, stats = batch
+        found, stats, matches = batch
+        for target, hits in matches.items():
+            bucket = (direct if target == source else site).setdefault(target, {})
+            for key, kind in hits.items():
+                if key not in bucket or kind in QUALIFIED:
+                    bucket[key] = kind
         record.update(stats, ok=True, success=stamp, fails=0, unrelated=stats['dropped'])
         if stats['raw']:
             record['last_raw'] = stamp
@@ -287,6 +359,14 @@ def build(now, history, previous, fetch, reviewed=()):
             record['added' if lead['lane'] == 'respond' else 'newMarket'] += 1
             record['discovery'] = stamp
             leads[lead['id']] = dict(lead, title=leads.get(lead['id'], {}).get('title'))
+    for target in TARGETS.values():
+        # Same post in several site searches, or later in the direct feed,
+        # counts once. Keep only public Reddit IDs and fixed reason codes.
+        extra = {key: kind for key, kind in site.get(target, {}).items()
+                 if key not in direct.get(target, {})}
+        health[target]['siteOnly'] = len(extra)
+        health[target]['siteKept'] = sum(kind in QUALIFIED for kind in extra.values())
+        health[target]['siteMatches'] = extra
     ordered = sorted(leads.values(), key=lambda row: row['first_seen'])
     # Per-day counts for the last 28 days, as the source panel shows them.
     days = {d: v for d, v in previous.get('days', {}).items() if d >= (now - timedelta(days=27)).date().isoformat()}
@@ -334,6 +414,35 @@ def resolve_titles(snapshot, lookup=None, budget=12):
             row['title'] = known[link]
 
 
+def due(now, previous, env):
+    event = env.get('GITHUB_EVENT_NAME')
+    runs = previous.get('automation', [])
+    if event == 'repository_dispatch':
+        timer = env.get('TIMER_RUN', '')
+        start = datetime.fromisoformat(env['TIMER_START'].replace('Z', '+00:00'))
+        if not timer.isdigit() or now - start < timedelta(minutes=30):
+            raise ValueError('Invalid timer receipt')
+        if any(r.get('timer') == timer for r in runs):
+            return False
+    if event not in ('schedule', 'repository_dispatch') or not runs:
+        return True
+    # Cron is a fallback. Do not race a normal tick or re-read immediately
+    # after a recovery. Allow for a small variation in runner startup time.
+    age = now - datetime.fromisoformat(runs[0]['checked'])
+    return age >= timedelta(minutes=45 if event == 'schedule' else 28)
+
+
+def record_trigger(snapshot, env):
+    event = env.get('GITHUB_EVENT_NAME', 'manual')
+    snapshot['trigger'] = event
+    if event in ('schedule', 'repository_dispatch'):
+        run = dict(run=env['GITHUB_RUN_ID'], event=event, checked=snapshot['checked'],
+                   read=sum(h['ok'] for h in snapshot['health'].values()), total=len(snapshot['health']))
+        if event == 'repository_dispatch':
+            run.update(timer=env['TIMER_RUN'], wait_started=env['TIMER_START'])
+        snapshot['automation'] = [run, *snapshot['automation']][:12]
+
+
 if __name__ == '__main__':
     prior = Path('previous.json')
     previous = json.loads(prior.read_text(encoding='utf-8')) if prior.exists() else {}
@@ -342,13 +451,11 @@ if __name__ == '__main__':
     history = json.loads(Path('monitor/history.json').read_text(encoding='utf-8'))
     reviewed = json.loads((HERE / 'reviewed.json').read_text(encoding='utf-8'))
     now = datetime.now(timezone.utc)
+    if not due(now, previous, os.environ):
+        print('No collection due. Keeping the existing snapshot.')
+        raise SystemExit(0)
     snapshot = build(now, history, previous, download, reviewed)
     resolve_titles(snapshot, budget=8)
-    event = os.environ.get('GITHUB_EVENT_NAME', 'manual')
-    snapshot['trigger'] = event
-    if event == 'schedule':
-        run = dict(run=os.environ.get('GITHUB_RUN_ID', ''), event='schedule', checked=snapshot['checked'],
-                   read=sum(h['ok'] for h in snapshot['health'].values()), total=len(snapshot['health']))
-        snapshot['automation'] = [run, *snapshot['automation']][:12]
+    record_trigger(snapshot, os.environ)
     Path('feed.json').write_text(json.dumps(snapshot, ensure_ascii=False) + '\n', encoding='utf-8')
     print('Sources:', {k: (v['ok'], v['raw'], v['kept']) for k, v in snapshot['health'].items()})
