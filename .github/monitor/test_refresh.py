@@ -96,6 +96,11 @@ class Classify(unittest.TestCase):
 
 
 class AuthorizedText(unittest.TestCase):
+    def test_archive_topics_do_not_match_word_fragments(self):
+        self.assertEqual(refresh.post_topics('DELLA','heating oil price update'), ['采暖成本'])
+        self.assertIn('结冰与除霜',refresh.post_topics('DELLA','the outdoor unit ices up'))
+        self.assertNotIn('收纳尺寸',refresh.post_topics('BELLEZE','benefits of glass doors'))
+
     def row(self, post='abc', **overrides):
         base = dict(id=post, date='2026-12-19', sub='tcltvs', title='My latest setup',
                     text='The soundbar is overlapping the fireplace and the TV mount is not compatible. PRIVATE_TEXT',

@@ -438,7 +438,8 @@ def post_topics(brand, text):
         'DELLA': {
             '制热异常': r'not heating|no heat|blows? cold|cold air.*heat',
             '漏水与排水': r'leak|drain|condensate',
-            '结冰与除霜': r'froze|freez|iced? up|ices up|defrost',
+            '结冰与除霜': r'\b(?:froze|frozen|freeze|freezing up|ice[ds]? up|defrost\w*)\b',
+            '采暖成本': r'\b(?:heating oil|oil furnace|heating cost[s]?|electricity costs?|electric bills?)\b',
             '噪声与振动': r'noise|noisy|vibrat|humm?ing',
             '容量选择': r'siz(?:e|ing)|\bbtu\b|\bsq ?ft\b',
             '安装与维护': r'install|lineset|line set|motor|disconnect|mounting|disassembly',
@@ -446,7 +447,7 @@ def post_topics(brand, text):
         'BELLEZE': {
             '壁炉与影音墙': r'fireplace|tv wall|media wall',
             '电视柜选型': r'tv stand|media console|entertainment (?:stand|center)',
-            '收纳尺寸': r'clearance|shelf depth|fit|width|depth',
+            '收纳尺寸': r'\b(?:clearance|shelf depth|fits?|fitting|width|depth)\b',
             '材质与耐用性': r'honeycomb|wood|particle ?board|veneer|sagging',
         },
     }
