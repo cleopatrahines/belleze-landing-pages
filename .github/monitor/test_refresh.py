@@ -219,7 +219,7 @@ class AuthorizedText(unittest.TestCase):
         self.assertEqual(snap['postAnalysis']['BELLEZE']['invalid'],5)
         self.assertEqual(snap['postAnalysis']['BELLEZE']['expired'],1)
         self.assertEqual(snap['postAnalysis']['DELLA']['state'],'invalid')
-        self.assertEqual(sum(s['ok'] for s in snap['health'].values()),52)
+        self.assertEqual(sum(s['ok'] for s in snap['health'].values()),76)
         self.assertFalse(snap['leads'])
         self.assertNotIn('PRIVATE', json.dumps(snap))
 
@@ -314,8 +314,12 @@ class Build(unittest.TestCase):
         mapped=[line.strip() for line in lines if '_ALERT_FEED:' in line]
         expected=[key+'_ALERT_FEED: ${{ secrets.'+key+'_ALERT_FEED }}' for key in refresh.SOURCES]
         self.assertCountEqual(mapped,expected)
-        self.assertEqual(len(set(refresh.SOURCES)),52)
-        self.assertEqual(sum(key.startswith('DELLA') for key in refresh.SOURCES),17)
+        self.assertEqual(len(set(refresh.SOURCES)),76)
+        self.assertEqual(sum(key.startswith('DELLA') for key in refresh.SOURCES),29)
+        for b in ('DELLA','BELLEZE'):
+            intents=[k for k,v in refresh.FEED_PLAN.items() if k.startswith(b+'_') and v.get('marketOnly')]
+            self.assertEqual(len(intents),12)
+            self.assertTrue(all('_INTENT_' in k for k in intents))
         queries=[rule['query'] for rule in refresh.FEED_PLAN.values()]
         self.assertEqual(len(queries),len(set(queries)))
         targets=set()
@@ -474,6 +478,65 @@ class Build(unittest.TestCase):
         self.assertEqual(result['health']['BELLEZE_SUB_4KTV']['duplicate'],1)
         self.assertEqual(result['health']['BELLEZE_SUB_4KTV']['community'],'4kTV')
         self.assertEqual(result['health']['BELLEZE_SUB_4KTV']['newMarket'],0)
+
+    def test_two_incomplete_summaries_recover_one_market_post(self):
+        url = 'https://reddit.com/r/4kTV/comments/abcde/slug/'
+        for a,b,product,ask in [
+            ('BELLEZE_SUB_4KTV','BELLEZE_INTENT_SOUNDBAR','My TV stand is by the window','Which one should I buy?'),
+            ('DELLA_INTENT_SLEEP','DELLA_INTENT_COLD','A bedroom heat pump','It is not heating at night')]:
+            entries = {a:[('My room',url,product+' private-alpha')],
+                       b:[('My room',url.replace('/slug/','/other/'),ask+' private-beta')]}
+            for single in (a,b):
+                self.assertFalse(self.routed({single:entries[single]})['leads'])
+            snap = self.routed(entries)
+            self.assertEqual(len(snap['leads']),1)
+            item = snap['leads'][0]
+            self.assertEqual((item['lane'],item['snippetCount']),('opportunity',2))
+            self.assertCountEqual(item['evidenceSources'],[a,b])
+            self.assertEqual(snap['snippetMerge'][item['brand']]['added'],1)
+            self.assertEqual(sum(v['newMarket'] for v in snap['health'].values()),1)
+            self.assertNotIn('private-',json.dumps(snap))
+            for k in entries:
+                h=snap['health'][k]
+                self.assertEqual(h['kept']+h['dropped'],h['raw'])
+            again = self.routed(entries,snap)
+            self.assertEqual(again['snippetMerge'][item['brand']]['added'],0)
+            self.assertEqual(sum(v['newMarket'] for v in again['health'].values()),0)
+
+    def test_never_promote_new_search_or_combined_fragments_into_brand_records(self):
+        url='https://reddit.com/r/DIY/comments/abcd/slug/'
+        for brand,source in [('DELLA','DELLA_INTENT_GARAGE'),('BELLEZE','BELLEZE_INTENT_DEPTH')]:
+            entry=(brand+' furniture heat pump mini split',url,'Need help')
+            snap=self.routed({source:[entry]})
+            self.assertEqual(snap['health'][source]['added'],0)
+            self.assertFalse(snap['leads'])
+            snap=self.routed({source:[entry],brand:[entry]})
+            self.assertEqual(sum(v['added'] for v in snap['health'].values()),1)
+            self.assertEqual(snap['leads'][0]['source'],brand)
+        snap=self.routed({'DELLA_MARKET':[('My setup',url,'della')],
+                          'DELLA_INTENT_GARAGE':[('My setup',url,'heat pump')]})
+        self.assertFalse(snap['leads'])
+
+    def test_duplicate_excerpts_and_unrelated_ids_are_not_combined(self):
+        a,b='BELLEZE_INTENT_HEIGHT','BELLEZE_INTENT_PAIR'
+        url='https://reddit.com/r/IKEA/comments/abc1/test/'
+        item=('Room',url,'My TV stand')
+        snap=self.routed({a:[item],b:[item]})
+        self.assertEqual(snap['snippetMerge']['BELLEZE']['distinct'],0)
+        for src,link in [(b,url+'c123/'),(b,url.replace('IKEA','4ktv')),
+                         (b,url.replace('abc1','abc2')),('DELLA_INTENT_SLEEP',url)]:
+            snap=self.routed({a:[item],src:[('Room',link,'Which one should I buy?')]})
+            self.assertFalse(snap['leads'])
+            self.assertEqual(snap['snippetMerge']['BELLEZE']['distinct'],0)
+
+    def test_merge_upgrades_existing_individual_signal_without_second_count(self):
+        link='https://reddit.com/r/4ktv/comments/p123/'
+        snap=self.routed({'BELLEZE_INTENT_HEIGHT':[('Which TV stand?',link,'For a 75 inch screen')],
+                          'BELLEZE_INTENT_WIDE':[('Which TV stand?',link,'my previous one was damaged')]})
+        self.assertEqual([(l['kind'],l['snippetCount']) for l in snap['leads']],[('痛点',2)])
+        self.assertEqual(snap['snippetMerge']['BELLEZE']['recovered'],0)
+        self.assertEqual(sum(h['newMarket'] for h in snap['health'].values()),1)
+        self.assertEqual(sum(h['duplicate'] for h in snap['health'].values()),1)
 
     def test_recheck_removes_only_unrelated_automatic_book_posts(self):
         previous={'leads':[

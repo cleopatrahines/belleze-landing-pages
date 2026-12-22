@@ -284,7 +284,7 @@ def entry_time(entry):
     return None
 
 
-def read_feed(xml, source, now, matches=None, candidates=None):
+def read_feed(xml, source, now, matches=None, candidates=None, fragments=None):
     """Yield kept leads and fill per-source counts."""
     brand = source.split('_')[0]
     community = FEED_PLAN.get(source, {}).get('community')
@@ -338,16 +338,26 @@ def read_feed(xml, source, now, matches=None, candidates=None):
         if candidates is not None and '/comment/' not in url and subreddit(url):
             candidates.add((subreddit(url), lead_id(url)))
         title = entry_text(entry, 'title')
-        text = ' '.join((title, entry_text(entry, 'content'), entry_text(entry, 'summary'))).strip()
+        snippet = ' '.join(dict.fromkeys(s for s in (entry_text(entry, 'content'), entry_text(entry, 'summary')) if s))
+        text = (title + ' ' + snippet).strip()
+        fragment = dict(title=title, snippet=snippet, url=url, undated=seen is None,
+                        lead=None, drop='rejected', explicit=False)
+        if fragments is not None:
+            fragments.append(fragment)
         if 'scope' in stats and not (TERMS[source].search(text) or re.search(PRODUCT[brand], text)
                                      or storage_signal(url, text)):
             stats['offTopic'] += 1
+            fragment['drop'] = 'offTopic'
             stats['dropped'] += 1
             if matches is not None:
                 matches.setdefault(source, {})[lead_id(url)] = 'off_topic'
             continue
         tags = scene_tags(brand, text)
         lane, kind, reasons = classify(brand, url, text, tags, title)
+        if lane == 'respond':
+            fragment['explicit'] = True
+            if FEED_PLAN.get(source, {}).get('marketOnly'):
+                lane, kind = None, 'brand_excluded'
         target = TARGETS.get((brand, subreddit(url)))
         # Compare valid permalinks BEFORE discarding irrelevant posts. A post
         # recovered from site search must never increment a direct RSS counter.
@@ -365,6 +375,7 @@ def read_feed(xml, source, now, matches=None, candidates=None):
                           source=source, first_seen=now.isoformat(timespec='seconds')))
         if seen is None:
             leads[-1]['unknownTime'] = True
+        fragment['lead'] = leads[-1]
     return leads, stats
 
 
@@ -385,15 +396,79 @@ def read_sources(fetch, now):
     # Bound concurrent requests but merge in source order so deduplication stays stable.
     def read_one(name):
         try:
-            matches, candidates = {}, set()
-            leads, stats = read_feed(fetch(name), name, now, matches, candidates)
-            return leads, stats, matches, candidates
+            matches, candidates, fragments = {}, set(), []
+            leads, stats = read_feed(fetch(name), name, now, matches, candidates, fragments)
+            return leads, stats, matches, candidates, fragments
         except Exception:
             # Errors may contain the private subscription URL.
             return None
 
     with ThreadPoolExecutor(max_workers=6) as pool:
         return zip(SOURCES, list(pool.map(read_one, SOURCES)))
+
+
+def merge_snippets(batches, now):
+    """Combine independent sources for one post/comment before final deduplication."""
+    groups = {}
+    totals = {b:dict(multiple=0, distinct=0, qualified=0, recovered=0, added=0) for b in PRODUCT}
+    for source, batch in batches.items():
+        if batch is None:
+            continue
+        brand = source.split('_')[0]
+        for fragment in batch[4]:
+            key = (brand, subreddit(fragment['url']), lead_id(fragment['url']))
+            groups.setdefault(key, []).append((source, fragment))
+
+    for (brand, sub, key), records in groups.items():
+        sources = list(dict.fromkeys(s for s, _ in records))
+        if len(sources) < 2 or not sub:
+            continue
+        metrics = totals[brand]
+        metrics['multiple'] += 1
+        snippets = list(dict.fromkeys(r['snippet'] for _, r in records if r['snippet']))
+        if len(snippets) < 2:
+            continue
+        metrics['distinct'] += 1
+        # Only independent original feeds may establish a brand mention.
+        if any(r['explicit'] for _, r in records):
+            continue
+        title = next((r['title'] for _, r in records if r['title']), '')
+        url = records[0][1]['url']
+        text = ' … '.join([title, *snippets])
+        tags = scene_tags(brand, text)
+        lane, kind, why = classify(brand, url, text, tags, title)
+        if lane != 'opportunity':
+            continue
+        metrics['qualified'] += 1
+        existing = [r['lead'] for _, r in records if r['lead']]
+        if existing:
+            lead = existing[0]
+            # A duplicate snippet cannot downgrade a stronger individual signal.
+            rank = {'求推荐':1, '痛点':2, '竞品':3}
+            if rank[kind] > rank[lead['kind']]:
+                lead.update(kind=kind, why=why)
+            lead['tags'] = list(dict.fromkeys(lead['tags'] + tags))
+        else:
+            # Reclassify one rejected entry only. Keep direct raw counts intact.
+            source, fragment = records[-1]
+            found, stats, matches, _, _ = batches[source]
+            stats[fragment['drop']] -= 1
+            stats['dropped'] -= 1
+            stats['kept'] += 1
+            lead = dict(id=key, url=url, brand=brand, lane=lane, kind=kind, why=why,
+                        tags=tags, source=source, first_seen=now.isoformat(timespec='seconds'),
+                        recovered=True)
+            if fragment['undated']:
+                lead['unknownTime'] = True
+            found.append(lead)
+            target = TARGETS.get((brand, sub))
+            if target:
+                matches.setdefault(target, {})[key] = kind
+            metrics['recovered'] += 1
+        lead['why'] = list(dict.fromkeys([*lead['why'], '多摘要合并']))
+        lead['evidenceSources'] = sources
+        lead['snippetCount'] = len(snippets)
+    return totals
 
 
 def stale_recommendation(row):
@@ -574,7 +649,9 @@ def build(now, history, previous, fetch, reviewed=(), texts=None, supplements=No
     health = {}
     direct, site = {}, {}
     candidates = {brand:set() for brand in PRODUCT}
-    for source, batch in read_sources(fetch, now):
+    batches = dict(read_sources(fetch, now))
+    merged = merge_snippets(batches, now)
+    for source, batch in batches.items():
         old = previous.get('health', {}).get(source, {})
         # Field names match what the dashboard's source panel reads.
         record = dict(checked=stamp, ok=False, success=old.get('success'), discovery=old.get('discovery'),
@@ -582,12 +659,14 @@ def build(now, history, previous, fetch, reviewed=(), texts=None, supplements=No
                       raw=0, kept=0, dropped=0, added=0, newMarket=0, duplicate=0, unrelated=0, stale=0, invalid=0)
         if source in FEED_PLAN:
             record['label'] = FEED_PLAN[source]['label']
+            if FEED_PLAN[source].get('marketOnly'):
+                record['marketOnly'] = True
             if FEED_PLAN[source].get('community'):
                 record['community'] = FEED_PLAN[source]['community']
         health[source] = record
         if batch is None:
             continue
-        found, stats, matches, indexed = batch
+        found, stats, matches, indexed, _ = batch
         candidates[source.split('_')[0]].update(indexed)
         for target, hits in matches.items():
             bucket = (direct if target == source else site).setdefault(target, {})
@@ -601,6 +680,10 @@ def build(now, history, previous, fetch, reviewed=(), texts=None, supplements=No
         for lead in found:
             current = leads.get(lead['id'])
             if current and current['brand'] == lead['brand']:
+                if lead.get('evidenceSources') and current['lane']=='opportunity' and current.get('source')!='reviewed':
+                    current['evidenceSources'] = lead['evidenceSources']
+                    current['snippetCount'] = lead['snippetCount']
+                    current['why'] = list(dict.fromkeys([*current.get('why', []), '多摘要合并']))
                 combined = list(dict.fromkeys(current.get('tags', []) + lead['tags']))
                 lead['tags'] = combined
                 if combined:
@@ -612,6 +695,8 @@ def build(now, history, previous, fetch, reviewed=(), texts=None, supplements=No
                 record['duplicate'] += 1
             else:
                 record['added' if lead['lane'] == 'respond' else 'newMarket'] += 1
+                if lead.get('recovered'):
+                    merged[lead['brand']]['added'] += 1
                 record['discovery'] = stamp
             leads[lead['id']] = dict(lead, title=leads.get(lead['id'], {}).get('title'))
     for target in TARGETS.values():
@@ -640,7 +725,7 @@ def build(now, history, previous, fetch, reviewed=(), texts=None, supplements=No
     expired = {row['id'] for row in market[:-3000]}
     retained = [row for row in ordered if row['id'] not in expired]
     return dict(version=2, checked=stamp, leads=retained, health=health, days=days,
-                scene_coverage=scene_coverage(health), postAnalysis=analysis,
+                scene_coverage=scene_coverage(health), postAnalysis=analysis, snippetMerge=merged,
                 automation=previous.get('automation', []))
 
 
