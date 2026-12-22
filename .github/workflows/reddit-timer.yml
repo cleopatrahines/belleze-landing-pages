@@ -1,0 +1,56 @@
+name: Reddit half-hour timer
+run-name: Reddit timer · ${{ github.event_name }} · ${{ github.run_id }}
+on:
+  # A deployment of this file arms a wait only. It never refreshes data directly.
+  push:
+    branches: [main]
+    paths: ['.github/workflows/reddit-timer.yml']
+  repository_dispatch:
+    types: [reddit-monitor-tick, reddit-monitor-rearm]
+
+# A single cloud wait can be active. A second start never creates parallel timers.
+concurrency:
+  group: reddit-half-hour-timer
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  wait:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.repository == 'cleopatrahines/belleze-landing-pages' &&
+      github.run_attempt == 1 &&
+      vars.REDDIT_TIMER_PAUSED != 'true' &&
+      vars.REDDIT_MONITOR_PAUSED != 'true' &&
+      (github.event_name == 'push' || github.actor == 'github-actions[bot]')
+    environment:
+      name: reddit-monitor-30min
+      deployment: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Verify elapsed cloud wait and send one repository event
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          start=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
+          start_epoch=$(date -u -d "$start" +%s)
+          elapsed=$(( $(date -u +%s) - start_epoch ))
+          # Fail closed if the environment was removed, bypassed or misconfigured.
+          if (( elapsed < 1800 )); then
+            echo "::error::Waiting period was too short ($elapsed seconds). No event sent."
+            exit 1
+          fi
+          echo "Cloud wait began $start. Elapsed: $elapsed seconds."
+          # This event starts both a new independent wait and a data refresh.
+          # Do not retry a POST with an unknown result or run repository code here.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/dispatches" \
+            -f event_type=reddit-monitor-tick \
+            -f "client_payload[timer_run]=$GITHUB_RUN_ID" \
+            -f "client_payload[wait_started]=$start"
