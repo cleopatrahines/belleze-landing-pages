@@ -600,6 +600,11 @@ main { max-width: 1320px }
 .preview h3 { font-size: 14px; color: var(--text-primary); margin: 22px 0 8px; padding-top: 16px; border-top: 1px solid var(--line) }
 .preview ul { margin: 0; padding-left: 18px }
 .preview p { margin: 4px 0 }
+.preview h4 { margin: 20px 0 6px; color: var(--text-primary) }
+.preview blockquote { margin: 6px 0 18px; padding-left: 12px; border-left: 2px solid var(--accent); white-space: pre-wrap }
+.preview blockquote, .preview p, .preview h4 { overflow-wrap: anywhere }
+.archive-files .scope-line { gap: 6px }
+.archive-files [role=status] { margin-top: 6px }
 .pv-table { overflow-x: auto; margin: 4px -4px }
 .pv-table td, .pv-table th { padding: 7px 8px; vertical-align: top }
 .pv-table td { min-width: 64px }
