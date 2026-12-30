@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from xml.etree import ElementTree as ET
+import evidence
 
 HERE = Path(__file__).parent
 FEED_PLAN = json.loads((HERE / 'feeds.json').read_text(encoding='utf-8'))
@@ -366,6 +367,8 @@ def read_feed(xml, source, now, matches=None, candidates=None, fragments=None):
         snippet = ' '.join(dict.fromkeys(s for s in (entry_text(entry, 'content'), entry_text(entry, 'summary')) if s))
         text = (title + ' ' + snippet).strip()
         fragment = dict(title=title, snippet=snippet, url=url, undated=seen is None,
+                        display=evidence.excerpt(entry),
+                        revision=seen.astimezone(timezone.utc).isoformat(timespec='seconds') if seen else '',
                         lead=None, drop='rejected', explicit=False)
         if fragments is not None:
             fragments.append(fragment)
@@ -585,7 +588,7 @@ def post_topics(brand, text):
     return list(dict.fromkeys(labels + scene_tags(brand, text)))
 
 
-def analyze_posts(now, brand, raw, candidates, leads, known, previous_ids, supplement=None):
+def analyze_posts(now, brand, raw, candidates, leads, known, previous_ids, supplement=None, matches=None):
     """Join authorized text while keeping RSS and brand receipts independent."""
     stats = dict(state='ok', candidates=len(candidates), matched=0, matchedExcerpts=0,
                  body=0, excerpt=0, expired=0, invalid=0, qualified=0, added=0,
@@ -614,6 +617,8 @@ def analyze_posts(now, brand, raw, candidates, leads, known, previous_ids, suppl
         if (row['sub'].lower(), key) in candidates:
             stats['matched' if form == 'body' else 'matchedExcerpts'] += 1
         url = 'https://www.reddit.com/r/' + row['sub'] + '/comments/' + row['id'] + '/'
+        if matches is not None:
+            matches[evidence.identity(brand,url)] = form
         title, body = (re.sub(r'\s+', ' ', row[k].lower().replace('-', ' ')).strip() for k in ('title','text'))
         text = title + ' ' + body
         # Only the existing alerts path and confirmed history can supply brand mentions.
@@ -645,7 +650,7 @@ def analyze_posts(now, brand, raw, candidates, leads, known, previous_ids, suppl
     return stats
 
 
-def build(now, history, previous, fetch, reviewed=(), texts=None, supplements=None):
+def build(now, history, previous, fetch, reviewed=(), texts=None, supplements=None, receiver=None):
     stamp = now.isoformat(timespec='seconds')
     known = {lead_id(row['url']) for row in history}
     cutoff = (now - timedelta(days=MARKET_DAYS)).isoformat()
@@ -739,8 +744,9 @@ def build(now, history, previous, fetch, reviewed=(), texts=None, supplements=No
         health[target]['siteOnly'] = len(extra)
         health[target]['siteKept'] = sum(kind in QUALIFIED for kind in extra.values())
         health[target]['siteMatches'] = extra
+    authorized = {}
     analysis = {brand:analyze_posts(now, brand, (texts or {}).get(brand), candidates[brand],
-                                    leads, known, previous_ids, (supplements or {}).get(brand)) for brand in PRODUCT}
+                                    leads, known, previous_ids, (supplements or {}).get(brand), authorized) for brand in PRODUCT}
     ordered = sorted(leads.values(), key=lambda row: row['first_seen'])
     # Per-day counts for the last 28 days, as the source panel shows them.
     days = {d: v for d, v in previous.get('days', {}).items() if d >= (now - timedelta(days=27)).date().isoformat()}
@@ -756,9 +762,15 @@ def build(now, history, previous, fetch, reviewed=(), texts=None, supplements=No
     market = [row for row in ordered if row['lane'] == 'opportunity']
     expired = {row['id'] for row in market[:-3000]}
     retained = [row for row in ordered if row['id'] not in expired]
-    return dict(version=2, checked=stamp, leads=retained, health=health, days=days,
+    snapshot = dict(version=2, checked=stamp, leads=retained, health=health, days=days,
                 scene_coverage=scene_coverage(health), postAnalysis=analysis, snippetMerge=merged,
                 automation=previous.get('automation', []))
+    if receiver:
+        indexed = [dict(brand=b,url=canonical(r['url'])) for r in history
+                   for b in PRODUCT if b in r.get('brand','') and canonical(r['url'])]
+        snapshot['evidence'] = evidence.collect(now, batches, [*retained,*indexed], authorized,
+                                                previous.get('evidence',{}),receiver)
+    return snapshot
 
 
 def resolve_titles(snapshot, lookup=None, budget=12):
@@ -831,7 +843,9 @@ if __name__ == '__main__':
         raise SystemExit(0)
     texts = {brand: os.environ.pop(brand + '_POST_TEXTS', '') for brand in PRODUCT}
     supplements = {brand: os.environ.pop(brand + '_VOC_DELTA', '') for brand in PRODUCT}
-    snapshot = build(now, history, previous, download, reviewed, texts, supplements)
+    public_key = HERE / 'receiver.spki'
+    receiver = public_key.read_text(encoding='ascii').strip() if public_key.is_file() else None
+    snapshot = build(now, history, previous, download, reviewed, texts, supplements, receiver)
     resolve_titles(snapshot, budget=8)
     record_trigger(snapshot, os.environ)
     print('Post analysis:', snapshot['postAnalysis'])
