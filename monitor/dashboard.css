@@ -935,6 +935,16 @@ a,.query,.link,.reply-files summary {color:var(--link)}
 .preview {font-size:14px;line-height:1.75;color:var(--text-secondary)}
 .preview h2 {font:650 22px/1.45 var(--headline)}
 .preview h3 {font-size:17px}
+.preview h3.replies-heading {padding:0;margin-bottom:0}
+.replies-heading button {display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 0 0;font:inherit}
+.replies-heading button:hover {color:var(--link)}
+.replies-heading span {font:500 14px var(--type);color:var(--link)}
+.replies-heading span::after {content:"";display:inline-block;width:7px;height:7px;margin:0 6px 3px 10px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.replies-heading [aria-expanded=true] span::after {transform:rotate(225deg);margin-bottom:0}
+.replies-pages {display:flex;gap:8px;align-items:center;justify-content:center;margin:14px 0}
+.replies-pages select {min-width:0;max-width:48%;font-size:13px}
+.replies-pages .btn {white-space:nowrap}
+.replies-pages :focus-visible,.replies-heading button {scroll-margin-top:100px}
 .preview h4 {font-size:16px}
 .preview li {margin:4px 0}
 .preview ul {padding-left:20px}
