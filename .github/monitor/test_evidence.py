@@ -17,6 +17,14 @@ URL = ROOT+'comment/ef456/'
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_video_suffix_is_not_a_comment(self):
+        self.assertEqual(refresh.canonical(ROOT+'some_title/video/'), ROOT)
+        self.assertEqual(refresh.canonical(URL), URL)
+        old=dict(id='comment:video',url=ROOT+'comment/video/',lane='opportunity',
+                 source='DELLA_ROOM_AC',brand='DELLA',first_seen=NOW.isoformat(),kind='痛点',why=['test'])
+        snap=refresh.build(NOW,[],dict(leads=[old]),lambda name:feed([]))
+        self.assertEqual([(r['id'],r['url']) for r in snap['leads']],[('post:ad123',ROOT)])
+
     def test_text_safety(self):
         def read(text):
             return evidence.excerpt(ET.fromstring('<entry><content>'+text+'</content></entry>'))

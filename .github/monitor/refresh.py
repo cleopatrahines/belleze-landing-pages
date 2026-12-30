@@ -96,6 +96,10 @@ def canonical(value):
     if not match:
         return None
     sub, post, comment = match.groups()
+    # Media URLs can end in /<slug>/video/. Using 'video' as a comment
+    # identifier would accidentally merge unrelated video posts.
+    if comment and comment.lower() == 'video':
+        comment = None
     return f'https://www.reddit.com/r/{sub}/comments/{post}/' + (f'comment/{comment}/' if comment else '')
 
 
@@ -657,6 +661,11 @@ def build(now, history, previous, fetch, reviewed=(), texts=None, supplements=No
     leads = {}
     previous_ids = set()
     for row in previous.get('leads', []):
+        if row.get('id')=='comment:video' and row['url'].endswith('/comment/video/'):
+            parent=canonical(row['url'])
+            if not parent or lead_id(parent) in known or lead_id(parent) in leads:
+                continue
+            row=dict(row,url=parent,id=lead_id(parent))
         if row.get('source') == 'post_text':
             # Rebuild from the current export so that withdrawn records expire.
             previous_ids.add(row['id'])
