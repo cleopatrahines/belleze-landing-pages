@@ -516,7 +516,15 @@ a,.query,.link,.reply-files summary {color:var(--link)}
 .bars { list-style: none; margin: 0; padding: 0; display: grid }
 .bars button { width: 100%; display: grid; grid-template-columns: minmax(0, 120px) minmax(0, 1fr) 28px; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 7px; text-align: left; transition: background-color var(--d2) var(--ease) }
 .bars button:hover { background: var(--hover) }
-.bar-name { font-size: 14px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.bar-name {font-size:14px;color:var(--text-secondary);overflow-wrap:anywhere}
+.distribution {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));border-top:1px solid var(--rule);gap:30px}
+@media(min-width:660px) and (max-width:977px){
+  .distribution .card:nth-child(3) {grid-column:1/-1}
+  .distribution .card:nth-child(3) .bars {grid-template-columns:1fr 1fr;column-gap:30px}
+}
+.distribution .card {padding:20px 0 0;background:none;border:0}
+.distribution .bars button {grid-template-columns:minmax(0,40%) minmax(0,1fr) 28px;padding-inline:0}
+.distribution .bar-n,.side .bar-n {font:13px var(--figures);color:var(--text-secondary)}
 .bar-track { height: 4px; background: var(--line); overflow: hidden }
 .bar-fill { display: block; height: 100%; background: #72a8c6 }
 .bar-n { font-size: 12px; color: var(--text-muted); text-align: right; font-variant-numeric: tabular-nums }
@@ -837,6 +845,9 @@ a,.query,.link,.reply-files summary {color:var(--link)}
   .feed-summary {font-size:14px}
   .feed-meta {gap:2px 10px}
   .home-grid {gap:18px}
+  .distribution {border-top:none;gap:14px}
+  .distribution .card {padding-top:14px;border-top:1px solid var(--line)}
+  .distribution .bars button {grid-template-columns:minmax(0,44%) minmax(0,1fr) 28px}
   .thread-row {padding:0}
   .seg button {padding-inline:9px}
 }
